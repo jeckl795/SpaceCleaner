@@ -26,8 +26,7 @@ namespace SpaceCleaner.Core.Player
             PlayerInstance = new PlayerInstance(
                 GameCore,
                 PlayerData,
-                new Position2D(gravityPosition.X, gravityPosition.Y - PlayerData.StartOffset),
-                GameCore.LevelSystem.LevelData.WeaponDatas);
+                new Position2D(gravityPosition.X, gravityPosition.Y - PlayerData.StartOffset));
         }
 
         internal void Loop(float deltaTime)

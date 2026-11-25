@@ -36,6 +36,7 @@ namespace SpaceCleaner.Core
             MeteorSystem = new MeteorSystem(this);
             WeaponSystem = new WeaponSystem(this);
             PlayerSystem = new PlayerSystem(this, playerData);
+            WeaponSystem.Initialize(PlayerSystem.PlayerInstance, LevelSystem.LevelData.WeaponDatas);
             MeteorSystem.MeteorDestroyed += OnMeteorDestroyed;
         }
 
@@ -45,6 +46,7 @@ namespace SpaceCleaner.Core
 
             MeteorSystem.Loop(deltaTime);
             PlayerSystem.Loop(deltaTime);
+            WeaponSystem.Loop(deltaTime);
 
             if (levelAdvancePending) AdvanceToNextLevel();
         }
@@ -89,7 +91,7 @@ namespace SpaceCleaner.Core
             levelAdvancePending = false;
             if (!LevelSystem.AdvanceToNextLevel()) return;
 
-            List<BaseWeapon> weapons = PlayerSystem.PlayerInstance.Weapons;
+            IReadOnlyList<BaseWeapon> weapons = WeaponSystem.Weapons;
             for (int i = 0; i < weapons.Count; i++)
             {
                 weapons[i].OnLevelChanged();

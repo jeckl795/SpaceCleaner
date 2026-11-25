@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Weapon;
 
@@ -8,7 +7,6 @@ namespace SpaceCleaner.Core.Player
     public class PlayerInstance
     {
         private const float rotationSpeedDegreesPerSecond = 360f;
-        private BaseWeapon BasicGunWeapon { get; set; }
 
         public PlayerData Data { get; private set; }
         public GameCore GameCore { get; private set; }
@@ -16,39 +14,18 @@ namespace SpaceCleaner.Core.Player
         public Position2D Position { get; private set; }
         public float FacingAngleDegrees { get; private set; }
         public bool IsMoving { get; private set; }
-        public List<BaseWeapon> Weapons { get; private set; }
 
         public event Action<PlayerInstance> Updated;
 
         internal PlayerInstance(
             GameCore gameCore,
             PlayerData data,
-            Position2D position,
-            IWeaponData[] weaponDatas)
+            Position2D position)
         {
             GameCore = gameCore;
             Data = data;
             Position = position;
             Currency = data.InitialCurrency;
-            Weapons = new List<BaseWeapon>(weaponDatas.Length);
-            for (int i = 0; i < weaponDatas.Length; i++)
-            {
-                AddWeapon(weaponDatas[i]);
-            }
-        }
-
-        public void AddWeapon(IWeaponData weapon)
-        {
-            AddWeapon(WeaponFactory.Create(GameCore, this, weapon));
-        }
-
-        public void AddWeapon(BaseWeapon weapon)
-        {
-            Weapons.Add(weapon);
-            if (BasicGunWeapon == null && weapon.Definition.Type == WeaponType.BasicGun)
-            {
-                BasicGunWeapon = weapon;
-            }
         }
 
         public void EarnCurrency(long amount)
@@ -78,7 +55,7 @@ namespace SpaceCleaner.Core.Player
         internal void Loop(float deltaTime)
         {
             IsMoving = false;
-            BaseWeapon targetWeapon = FindTargetWeapon();
+            BaseWeapon targetWeapon = GameCore.WeaponSystem.FindMovementTargetWeapon();
             if (targetWeapon != null && targetWeapon.CurrentTarget != null)
             {
                 MeteorInstance currentTarget = targetWeapon.CurrentTarget;
@@ -101,10 +78,6 @@ namespace SpaceCleaner.Core.Player
                 }
             }
 
-            for (int i = 0; i < Weapons.Count; i++)
-            {
-                Weapons[i].Loop(deltaTime);
-            }
         }
 
         internal void MoveTowards(Position2D target, float distance)
@@ -164,21 +137,5 @@ namespace SpaceCleaner.Core.Player
             return angle;
         }
 
-        private BaseWeapon FindTargetWeapon()
-        {
-            if (BasicGunWeapon != null && BasicGunWeapon.CurrentTarget != null)
-            {
-                return BasicGunWeapon;
-            }
-
-            for (int i = 0; i < Weapons.Count; i++)
-            {
-                BaseWeapon weapon = Weapons[i];
-                if (weapon == BasicGunWeapon || weapon.CurrentTarget == null) continue;
-                return weapon;
-            }
-
-            return null;
-        }
     }
 }
