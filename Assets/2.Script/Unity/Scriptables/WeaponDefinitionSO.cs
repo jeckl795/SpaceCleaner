@@ -8,7 +8,8 @@ public abstract class WeaponDefinitionSO : ScriptableObject
 
     [Header("Base Settings")]
     [SerializeField] private float delay = 1f;
-    [SerializeField] private int damage = 10;
+    [SerializeField, Min(1)] private long baseUpgradeCost = 25;
+    [SerializeField, Min(0.01f)] private float damageCoefficient = 1f;
 
     [Header("Effect")]
     [SerializeField] private WeaponEffect weaponEffectPrefab;
@@ -22,6 +23,11 @@ public abstract class WeaponDefinitionSO : ScriptableObject
 
     protected WeaponCommonData CreateCommonData()
     {
-        return new WeaponCommonData(DefinitionType, displayName, delay, damage);
+        return new WeaponCommonData(
+            DefinitionType,
+            displayName,
+            delay,
+            baseUpgradeCost,
+            damageCoefficient);
     }
 }

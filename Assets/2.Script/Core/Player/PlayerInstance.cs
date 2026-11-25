@@ -56,6 +56,18 @@ namespace SpaceCleaner.Core.Player
             Currency += amount;
         }
 
+        internal bool TrySpendCurrency(long amount)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Currency spending cannot be negative.");
+            }
+
+            if (Currency < amount) return false;
+            Currency -= amount;
+            return true;
+        }
+
         internal void Loop(float deltaTime)
         {
             IsMoving = false;

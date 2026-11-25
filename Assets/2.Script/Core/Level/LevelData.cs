@@ -111,7 +111,7 @@ namespace SpaceCleaner.Core.Level
         private static IWeaponData CreateBasicWeaponData()
         {
             return new SpaceCleaner.Core.Weapon.BasicGun.BasicGunWeapon.WeaponData(
-                new WeaponCommonData(WeaponType.BasicGun, "Basic Gun", 1f, 10),
+                new WeaponCommonData(WeaponType.BasicGun, "Basic Gun", 1f, 20L, 2.9f),
                 new SpaceCleaner.Core.Weapon.Projectile.ProjectileWeapon.ProjectileSettings(
                     1f,
                     20f));

@@ -47,6 +47,21 @@ namespace SpaceCleaner.Core
             return MeteorSystem.DamageMeteor(meteorId, damage);
         }
 
+        internal bool TrySpendCurrency(long amount)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Currency spending cannot be negative.");
+            }
+
+            PlayerInstance player = PlayerSystem.PlayerInstance;
+            long previousBalance = player.Currency;
+            if (!player.TrySpendCurrency(amount)) return false;
+
+            CurrencyChanged?.Invoke(new CurrencyChangedEventArgs(previousBalance, player.Currency));
+            return true;
+        }
+
         private void OnMeteorDestroyed(MeteorInstance meteor)
         {
             long previousBalance = PlayerSystem.PlayerInstance.Currency;

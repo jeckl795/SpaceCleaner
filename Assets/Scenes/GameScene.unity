@@ -1038,7 +1038,7 @@ MonoBehaviour:
   meteorPrefab: {fileID: 2007493236774749729, guid: 02314028880b1cf43815dcbe0c591f8d, type: 3}
   playerShipPrefab: {fileID: 8711837168900501551, guid: 79eacd1b71d414246bdb98dc458766ba, type: 3}
   levelDefinition: {fileID: 11400000, guid: 507e27d7894549a9ba862e50e55af0c0, type: 2}
-  cameraOffset: {x: 0, y: -2.5}
+  cameraOffset: {x: 0, y: -4}
   cameraFollowSmoothTime: 0.2
 --- !u!4 &846069207
 Transform:

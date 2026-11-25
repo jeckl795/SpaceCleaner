@@ -15,27 +15,62 @@ namespace SpaceCleaner.Core.Weapon
         public PlayerInstance Player { get; private set; }
         public IWeaponData Definition { get; private set; }
         public MeteorInstance CurrentTarget { get; protected set; }
+        public int UpgradeLevel { get; private set; }
+        public int Damage => CalculateDamage(Definition.Common.DamageCoefficient, UpgradeLevel);
+        public long NextUpgradeCost => CalculateUpgradeCost(
+            Definition.Common.BaseUpgradeCost,
+            (long)UpgradeLevel + 1L);
         public virtual float EngagementRange => 0f;
         protected virtual bool RetargetWhenOutOfRange => true;
+        protected virtual bool RequiresTarget => true;
+        protected virtual float CooldownAfterShoot => Definition.Common.Delay;
         protected bool CanAttack => delayRemaining <= 0f;
+
+        public event Action<BaseWeapon> Upgraded;
 
         protected BaseWeapon(GameCore gameCore, PlayerInstance player, IWeaponData definition)
         {
             GameCore = gameCore;
             Player = player;
             Definition = definition;
+            delayRemaining = definition.Common.Delay;
+        }
+
+        public bool TryUpgrade()
+        {
+            if (UpgradeLevel == int.MaxValue ||
+                !GameCore.TrySpendCurrency(NextUpgradeCost))
+            {
+                return false;
+            }
+
+            UpgradeLevel++;
+            Upgraded?.Invoke(this);
+            return true;
+        }
+
+        public static int GetPowerUpLevel(int upgradeLevel)
+        {
+            if (upgradeLevel < 10) return 0;
+            if (upgradeLevel < 25) return 1;
+            if (upgradeLevel < 50) return 2;
+            if (upgradeLevel < 75) return 3;
+            if (upgradeLevel < 100) return 4;
+            return 5;
         }
 
         public virtual void Loop(float deltaTime)
         {
-            if (CurrentTarget == null || CurrentTarget.IsDestroyed)
+            if (RequiresTarget && (CurrentTarget == null || CurrentTarget.IsDestroyed))
             {
                 SelectTarget();
             }
 
             UpdateCooldown(deltaTime);
-            if (CurrentTarget == null || !CanAttack) return;
-            if (RetargetWhenOutOfRange && !IsWithinRange(CurrentTarget, EngagementRange))
+            if ((RequiresTarget && CurrentTarget == null) || !CanAttack) return;
+            if (RequiresTarget &&
+                RetargetWhenOutOfRange &&
+                !IsWithinRange(CurrentTarget, EngagementRange))
             {
                 SelectTarget();
                 if (CurrentTarget == null ||
@@ -45,7 +80,7 @@ namespace SpaceCleaner.Core.Weapon
                 }
             }
 
-            if (Shoot()) delayRemaining = Definition.Common.Delay;
+            if (Shoot()) delayRemaining = CooldownAfterShoot;
         }
 
         protected virtual void SelectTarget()
@@ -130,8 +165,34 @@ namespace SpaceCleaner.Core.Weapon
 
         protected void ApplyDamage(MeteorInstance meteor, List<WeaponMeteorHitInfo> hitMeteors)
         {
-            hitMeteors.Add(new WeaponMeteorHitInfo(meteor.Id, meteor.Position, Definition.Common.Damage));
-            GameCore.MeteorSystem.DamageMeteor(meteor.Id, Definition.Common.Damage);
+            hitMeteors.Add(new WeaponMeteorHitInfo(meteor.Id, meteor.Position, Damage));
+            GameCore.MeteorSystem.DamageMeteor(meteor.Id, Damage);
+        }
+
+        private static int CalculateDamage(float coefficient, int upgradeLevel)
+        {
+            if (float.IsNaN(coefficient) || float.IsInfinity(coefficient) || coefficient <= 0f)
+            {
+                throw new InvalidOperationException("Weapon damage coefficient must be finite and positive.");
+            }
+
+            double damage = upgradeLevel == 0
+                ? coefficient
+                : coefficient * 1.1d * upgradeLevel * Math.Pow(2d, GetPowerUpLevel(upgradeLevel));
+            if (damage >= int.MaxValue) return int.MaxValue;
+            return Math.Max(1, (int)Math.Floor(damage));
+        }
+
+        private static long CalculateUpgradeCost(long baseCost, long upgradeLevel)
+        {
+            if (baseCost <= 0)
+            {
+                throw new InvalidOperationException("Weapon base upgrade cost must be positive.");
+            }
+
+            double cost = baseCost * Math.Pow(1.2d, upgradeLevel - 1L);
+            if (double.IsInfinity(cost) || cost >= long.MaxValue) return long.MaxValue;
+            return Math.Max(1L, (long)Math.Floor(cost));
         }
 
         protected static WeaponAttackInfo CreateAttackInfo(

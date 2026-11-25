@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: BasicGun
   m_EditorClassIdentifier: Assembly-CSharp::BasicGunDefinitionSO
   displayName: Basic Gun
-  delay: 1
-  damage: 10
+  delay: 9999
+  baseUpgradeCost: 20
+  damageCoefficient: 2.9
   weaponEffectPrefab: {fileID: 11400000, guid: da6e04e152564e64876b0e2414c64d23, type: 3}
-  range: 2
+  range: 1
   projectileSpeed: 10

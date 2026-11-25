@@ -30,6 +30,7 @@ namespace SpaceCleaner.Core.Weapon.Area
         private readonly WeaponData weaponData;
 
         public override float EngagementRange => weaponData.AreaRadius;
+        protected override bool RequiresTarget => false;
 
         public AreaWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
             : base(gameCore, player, definition)
@@ -40,7 +41,6 @@ namespace SpaceCleaner.Core.Weapon.Area
         protected override bool Shoot()
         {
             List<MeteorInstance> targets = FindMeteorsInRange(Player.Position, weaponData.AreaRadius);
-            if (targets.Count == 0) return false;
 
             var damagedMeteorIds = new HashSet<int>();
             var hitMeteors = new List<WeaponMeteorHitInfo>();
@@ -69,20 +69,6 @@ namespace SpaceCleaner.Core.Weapon.Area
                     hitMeteors,
                     chainLinks));
             return true;
-        }
-
-        protected override void SelectTarget()
-        {
-            if (CurrentTarget != null &&
-                !CurrentTarget.IsDestroyed &&
-                IsWithinRange(CurrentTarget, weaponData.AreaRadius))
-            {
-                return;
-            }
-
-            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
-                Player.Position,
-                weaponData.AreaRadius);
         }
 
         private void ResolveAreaImpact(
