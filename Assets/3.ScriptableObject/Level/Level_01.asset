@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03697f61617a4987943541fcd2a5ea46, type: 3}
+  m_Name: Level_01
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDefinitionSO
+  gravityFieldPosition: {x: 0, y: 0}
+  meteorCount: 500
+  minOrbitRadius: 5
+  maxOrbitRadius: 15
+  minAngularSpeed: 0.03
+  maxAngularSpeed: 0.08
+  randomSeed: 0
+  meteorMaxHealth: 10
+  meteorCurrencyReward: 5
+  weaponDefinitions:
+  - {fileID: 11400000, guid: 890e42739e5ef7f4bb249c54d4d4862e, type: 2}
+  - {fileID: 11400000, guid: 17807bec0b6d4d7b97e8df490888535b, type: 2}
+  - {fileID: 11400000, guid: d2c1024a24df51a46afe244651073ad8, type: 2}

@@ -1,0 +1,63 @@
+using System;
+using SpaceCleaner.Core.Events;
+using SpaceCleaner.Core.Player;
+using SpaceCleaner.Core.Level;
+using SpaceCleaner.Core.Map;
+using SpaceCleaner.Core.Weapon;
+
+namespace SpaceCleaner.Core
+{
+    public class GameCore
+    {
+        public LevelSystem LevelSystem { get; private set; }
+        public MeteorSystem MeteorSystem { get; private set; }
+        public WeaponSystem WeaponSystem { get; private set; }
+        public PlayerSystem PlayerSystem { get; private set; }
+
+        public event Action<MeteorDestroyedEventArgs> MeteorDestroyed;
+        public event Action<CurrencyChangedEventArgs> CurrencyChanged;
+
+        public GameCore()
+            : this(LevelData.CreateDefault(), new PlayerData())
+        {
+        }
+
+        public GameCore(LevelData levelData)
+            : this(levelData, new PlayerData())
+        {
+        }
+
+        public GameCore(LevelData levelData, PlayerData playerData)
+        {
+            LevelSystem = new LevelSystem(this, levelData);
+            MeteorSystem = new MeteorSystem(this);
+            WeaponSystem = new WeaponSystem(this);
+            PlayerSystem = new PlayerSystem(this, playerData);
+            MeteorSystem.MeteorDestroyed += OnMeteorDestroyed;
+        }
+
+        public void Loop(float deltaTime)
+        {
+            MeteorSystem.Loop(deltaTime);
+            PlayerSystem.Loop(deltaTime);
+        }
+
+        public bool DamageMeteor(int meteorId, int damage)
+        {
+            return MeteorSystem.DamageMeteor(meteorId, damage);
+        }
+
+        private void OnMeteorDestroyed(MeteorInstance meteor)
+        {
+            long previousBalance = PlayerSystem.PlayerInstance.Currency;
+            PlayerSystem.PlayerInstance.EarnCurrency(meteor.CurrencyReward);
+
+            CurrencyChanged?.Invoke(new CurrencyChangedEventArgs(previousBalance, PlayerSystem.PlayerInstance.Currency));
+            MeteorDestroyed?.Invoke(new MeteorDestroyedEventArgs(
+                meteor.Id,
+                meteor.Position,
+                meteor.CurrencyReward,
+                PlayerSystem.PlayerInstance.Currency));
+        }
+    }
+}
