@@ -19,6 +19,12 @@ public sealed class LevelDefinitionSO : ScriptableObject
     [SerializeField, Min(1)] private int meteorMaxHealth = 10;
     [SerializeField, Min(0)] private long meteorCurrencyReward = 1;
 
+    [Header("Infinite Progression")]
+    [SerializeField, Min(0f)] private float meteorCountGrowthRate = 0.01f;
+    [SerializeField, Min(1)] private int maxMeteorCount = 1000;
+    [SerializeField, Min(0.01f)] private float healthCoefficient = 1f;
+    [SerializeField, Min(1f)] private float currencyRewardGrowthRate = 1.2f;
+
     [Header("Weapons")]
     [SerializeField] private WeaponDefinitionSO[] weaponDefinitions;
 
@@ -61,6 +67,15 @@ public sealed class LevelDefinitionSO : ScriptableObject
             return false;
         }
 
+        if (!IsFinite(meteorCountGrowthRate) || meteorCountGrowthRate < 0f ||
+            maxMeteorCount < meteorCount ||
+            !IsFinite(healthCoefficient) || healthCoefficient <= 0f ||
+            !IsFinite(currencyRewardGrowthRate) || currencyRewardGrowthRate < 1f)
+        {
+            error = "Level progression settings must be finite, non-decreasing, and within their configured limits.";
+            return false;
+        }
+
         if (weaponDefinitions == null || weaponDefinitions.Length == 0)
         {
             error = "Assign at least one weapon definition.";
@@ -88,10 +103,17 @@ public sealed class LevelDefinitionSO : ScriptableObject
             randomSeed,
             meteorMaxHealth,
             meteorCurrencyReward);
+        var progressionSettings = new LevelProgressionSettings(
+            meteorCountGrowthRate,
+            maxMeteorCount,
+            healthCoefficient,
+            currencyRewardGrowthRate);
         levelData = LevelData.CreateGenerated(
             new SpaceCleaner.Core.Position2D(gravityFieldPosition.x, gravityFieldPosition.y),
             settings,
-            weaponDatas);
+            weaponDatas,
+            progressionSettings,
+            1L);
         return true;
     }
 

@@ -53,7 +53,14 @@ namespace SpaceCleaner.Core.Player
 
         public void EarnCurrency(long amount)
         {
-            Currency += amount;
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Currency rewards cannot be negative.");
+            }
+
+            Currency = Currency > long.MaxValue - amount
+                ? long.MaxValue
+                : Currency + amount;
         }
 
         internal bool TrySpendCurrency(long amount)

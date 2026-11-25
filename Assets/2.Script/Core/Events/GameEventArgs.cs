@@ -49,4 +49,24 @@ namespace SpaceCleaner.Core.Events
             CurrentBalance = currentBalance;
         }
     }
+
+    public class LevelChangedEventArgs : EventArgs
+    {
+        public long LevelNumber { get; private set; }
+        public int MeteorCount { get; private set; }
+        public int MeteorMaxHealth { get; private set; }
+        public long MeteorCurrencyReward { get; private set; }
+
+        public LevelChangedEventArgs(
+            long levelNumber,
+            int meteorCount,
+            int meteorMaxHealth,
+            long meteorCurrencyReward)
+        {
+            LevelNumber = levelNumber;
+            MeteorCount = meteorCount;
+            MeteorMaxHealth = meteorMaxHealth;
+            MeteorCurrencyReward = meteorCurrencyReward;
+        }
+    }
 }

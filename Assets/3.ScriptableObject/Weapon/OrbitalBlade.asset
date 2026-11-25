@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: OrbitalBlade
   m_EditorClassIdentifier: Assembly-CSharp::OrbitalBladeWeaponDefinitionSO
   displayName: Orbital Blades
-  delay: 9999
-  baseUpgradeCost: 50
+  delay: 4
+  baseUpgradeCost: 200
   damageCoefficient: 1.9
   weaponEffectPrefab: {fileID: 11400000, guid: da6e04e152564e64876b0e2414c64d23, type: 3}
   orbitRadius: 1.25

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Pulse
   m_EditorClassIdentifier: Assembly-CSharp::AreaWeaponDefinitionSO
   displayName: Pulse Wave
-  delay: 99999
-  baseUpgradeCost: 20
+  delay: 0.5
+  baseUpgradeCost: 100
   damageCoefficient: 1.9
   weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
   areaRadius: 2.2

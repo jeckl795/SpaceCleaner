@@ -12,7 +12,8 @@ namespace SpaceCleaner.Core.Events
         DeployablePlaced,
         DeployableTriggered,
         AreaAttack,
-        LightningAttack
+        LightningAttack,
+        DeployableExpired
     }
 
     public class WeaponMeteorHitInfo

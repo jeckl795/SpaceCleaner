@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Railgun
   m_EditorClassIdentifier: Assembly-CSharp::RailgunWeaponDefinitionSO
   displayName: Railgun
-  delay: 9999
-  baseUpgradeCost: 60
+  delay: 4
+  baseUpgradeCost: 300
   damageCoefficient: 3.9
   weaponEffectPrefab: {fileID: 11400000, guid: f8474c39f2204b6392209f1fb87f14ba, type: 3}
   range: 14

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using SpaceCleaner.Core;
+using SpaceCleaner.Core.Events;
 using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Level;
 using UnityEngine;
@@ -22,6 +24,7 @@ public class GameManager : MonoBehaviour
     private Camera mainCamera;
     private Transform playerShipTransform;
     private Vector3 cameraFollowVelocity;
+    private readonly List<GameObject> meteorObjects = new List<GameObject>();
 
     private void Awake()
     {
@@ -88,16 +91,8 @@ public class GameManager : MonoBehaviour
 
         Instantiate(gravityFieldPrefab, ToVector3(levelData.GravityFieldPosition), Quaternion.identity, transform);
 
-        for (int i = 0; i < Core.MeteorSystem.MeteorCount; i++)
-        {
-            MeteorInstance meteor = Core.MeteorSystem.GetMeteor(i);
-            GameObject meteorObject = Instantiate(
-                meteorPrefab,
-                ToVector3(meteor.Position),
-                Quaternion.identity,
-                transform);
-            meteorObject.GetComponent<MeteorComponent>().Instance = meteor;
-        }
+        Core.LevelChanged += OnLevelChanged;
+        CreateMeteorViews();
 
         GameObject playerShipObject = Instantiate(
             playerShipPrefab,
@@ -120,7 +115,43 @@ public class GameManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Core != null) Core.LevelChanged -= OnLevelChanged;
         if (Instance == this) Instance = null;
+    }
+
+    private void OnLevelChanged(LevelChangedEventArgs args)
+    {
+        ClearMeteorViews();
+        CreateMeteorViews();
+    }
+
+    private void CreateMeteorViews()
+    {
+        for (int i = 0; i < Core.MeteorSystem.MeteorCount; i++)
+        {
+            MeteorInstance meteor = Core.MeteorSystem.GetMeteor(i);
+            GameObject meteorObject = Instantiate(
+                meteorPrefab,
+                ToVector3(meteor.Position),
+                Quaternion.identity,
+                transform);
+            meteorObject.GetComponent<MeteorComponent>().Instance = meteor;
+            meteorObjects.Add(meteorObject);
+        }
+    }
+
+    private void ClearMeteorViews()
+    {
+        for (int i = 0; i < meteorObjects.Count; i++)
+        {
+            GameObject meteorObject = meteorObjects[i];
+            if (meteorObject == null) continue;
+
+            meteorObject.SetActive(false);
+            Destroy(meteorObject);
+        }
+
+        meteorObjects.Clear();
     }
 
     private void LateUpdate()

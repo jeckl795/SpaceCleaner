@@ -50,6 +50,23 @@ namespace SpaceCleaner.Core.Weapon.Deploy
             base.Loop(deltaTime);
         }
 
+        internal override void OnLevelChanged()
+        {
+            for (int i = 0; i < deployables.Count; i++)
+            {
+                Deployable deployable = deployables[i];
+                RaiseEffect(
+                    WeaponEffectEventType.DeployableExpired,
+                    deployable.Id,
+                    -1,
+                    deployable.Position,
+                    deployable.Position);
+            }
+
+            deployables.Clear();
+            base.OnLevelChanged();
+        }
+
         protected override bool Shoot()
         {
             if (!Player.IsMoving || deployables.Count >= weaponData.MaxDeployables)

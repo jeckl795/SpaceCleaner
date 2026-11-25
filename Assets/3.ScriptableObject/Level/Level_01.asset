@@ -21,6 +21,10 @@ MonoBehaviour:
   randomSeed: 0
   meteorMaxHealth: 10
   meteorCurrencyReward: 5
+  meteorCountGrowthRate: 0.01
+  maxMeteorCount: 1000
+  healthCoefficient: 1
+  currencyRewardGrowthRate: 1.2
   weaponDefinitions:
   - {fileID: 11400000, guid: 890e42739e5ef7f4bb249c54d4d4862e, type: 2}
   - {fileID: 11400000, guid: 17807bec0b6d4d7b97e8df490888535b, type: 2}

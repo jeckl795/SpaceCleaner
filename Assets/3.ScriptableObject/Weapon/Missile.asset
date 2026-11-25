@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Missile
   m_EditorClassIdentifier: Assembly-CSharp::MissileDefinitionSO
   displayName: Missile
-  delay: 99999
-  baseUpgradeCost: 50
+  delay: 4
+  baseUpgradeCost: 250
   damageCoefficient: 1.9
   weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
   range: 5

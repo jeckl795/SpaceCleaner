@@ -52,6 +52,7 @@ public class MissileEffect : WeaponEffect
                 Explode(info);
                 break;
             case WeaponEffectEventType.ProjectileExpired:
+            case WeaponEffectEventType.DeployableExpired:
                 spriteRenderer.enabled = false;
                 particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 Destroy(gameObject, 0.1f);

@@ -49,7 +49,7 @@ namespace SpaceCleaner.Core.Weapon
             return true;
         }
 
-        public static int GetPowerUpLevel(int upgradeLevel)
+        public static int GetPowerUpLevel(long upgradeLevel)
         {
             if (upgradeLevel < 10) return 0;
             if (upgradeLevel < 25) return 1;
@@ -57,6 +57,11 @@ namespace SpaceCleaner.Core.Weapon
             if (upgradeLevel < 75) return 3;
             if (upgradeLevel < 100) return 4;
             return 5;
+        }
+
+        internal virtual void OnLevelChanged()
+        {
+            CurrentTarget = null;
         }
 
         public virtual void Loop(float deltaTime)

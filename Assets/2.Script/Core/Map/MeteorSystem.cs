@@ -6,24 +6,20 @@ namespace SpaceCleaner.Core.Map
 {
     public class MeteorSystem
     {
-        private readonly MeteorInstance[] meteors;
+        private MeteorInstance[] meteors;
         private readonly Random random = new Random();
+        private int remainingMeteorCount;
 
         public GameCore GameCore { get; private set; }
         public int MeteorCount => meteors.Length;
+        public int RemainingMeteorCount => remainingMeteorCount;
 
         public event Action<MeteorInstance> MeteorDestroyed;
 
         public MeteorSystem(GameCore gameCore)
         {
             GameCore = gameCore;
-
-            LevelData levelData = GameCore.LevelSystem.LevelData;
-            meteors = new MeteorInstance[levelData.MeteorCount];
-            for (int i = 0; i < meteors.Length; i++)
-            {
-                meteors[i] = new MeteorInstance(levelData.GetMeteor(i), levelData.GravityFieldPosition);
-            }
+            LoadLevelData(GameCore.LevelSystem.LevelData);
         }
 
         public MeteorInstance GetMeteor(int index)
@@ -116,8 +112,24 @@ namespace SpaceCleaner.Core.Map
             MeteorInstance meteor = GetMeteor(meteorId);
             if (!meteor.TakeDamage(damage)) return false;
 
+            remainingMeteorCount--;
             MeteorDestroyed?.Invoke(meteor);
             return true;
+        }
+
+        internal void LoadLevelData(LevelData levelData)
+        {
+            if (levelData == null) throw new ArgumentNullException(nameof(levelData));
+
+            meteors = new MeteorInstance[levelData.MeteorCount];
+            for (int i = 0; i < meteors.Length; i++)
+            {
+                meteors[i] = new MeteorInstance(
+                    levelData.GetMeteor(i),
+                    levelData.GravityFieldPosition);
+            }
+
+            remainingMeteorCount = meteors.Length;
         }
 
         internal void Loop(float deltaTime)

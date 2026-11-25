@@ -71,6 +71,12 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
             base.Loop(deltaTime);
         }
 
+        internal override void OnLevelChanged()
+        {
+            if (bladesActive) EndBladeActivation();
+            base.OnLevelChanged();
+        }
+
         protected override bool Shoot()
         {
             bladesActive = true;

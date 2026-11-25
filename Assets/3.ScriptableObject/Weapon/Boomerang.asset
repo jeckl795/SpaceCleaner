@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Boomerang
   m_EditorClassIdentifier: Assembly-CSharp::BoomerangWeaponDefinitionSO
   displayName: Boomerang
-  delay: 1
-  baseUpgradeCost: 35
+  delay: 2
+  baseUpgradeCost: 150
   damageCoefficient: 2.9
   weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
   range: 8

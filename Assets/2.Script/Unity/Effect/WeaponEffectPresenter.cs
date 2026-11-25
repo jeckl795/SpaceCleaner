@@ -54,6 +54,9 @@ public class WeaponEffectPresenter : MonoBehaviour
             case WeaponEffectEventType.DeployableTriggered:
                 FinishTrackedEffect(deployableEffects, info);
                 break;
+            case WeaponEffectEventType.DeployableExpired:
+                FinishTrackedEffect(deployableEffects, info);
+                break;
             case WeaponEffectEventType.AreaAttack:
             case WeaponEffectEventType.LightningAttack:
                 PlayEffect(info);

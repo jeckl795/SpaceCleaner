@@ -62,6 +62,22 @@ namespace SpaceCleaner.Core.Weapon.Boomerang
             base.Loop(deltaTime);
         }
 
+        internal override void OnLevelChanged()
+        {
+            if (activeBoomerang != null)
+            {
+                RaiseEffect(
+                    WeaponEffectEventType.ProjectileExpired,
+                    activeBoomerang.InstanceId,
+                    activeBoomerang.TargetMeteorId,
+                    activeBoomerang.Position,
+                    activeBoomerang.Position);
+                activeBoomerang = null;
+            }
+
+            base.OnLevelChanged();
+        }
+
         protected override bool Shoot()
         {
             if (activeBoomerang != null || CurrentTarget == null) return false;

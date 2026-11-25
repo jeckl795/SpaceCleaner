@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Mine
   m_EditorClassIdentifier: Assembly-CSharp::DeployWeaponDefinitionSO
   displayName: Mine Layer
-  delay: 9999
-  baseUpgradeCost: 40
+  delay: 4
+  baseUpgradeCost: 200
   damageCoefficient: 2.9
   weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
   range: 15

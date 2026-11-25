@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SpaceCleaner.Core.Events;
 using SpaceCleaner.Core.Player;
 using SpaceCleaner.Core.Level;
@@ -16,6 +17,8 @@ namespace SpaceCleaner.Core
 
         public event Action<MeteorDestroyedEventArgs> MeteorDestroyed;
         public event Action<CurrencyChangedEventArgs> CurrencyChanged;
+        public event Action<LevelChangedEventArgs> LevelChanged;
+        private bool levelAdvancePending;
 
         public GameCore()
             : this(LevelData.CreateDefault(), new PlayerData())
@@ -38,8 +41,12 @@ namespace SpaceCleaner.Core
 
         public void Loop(float deltaTime)
         {
+            if (levelAdvancePending) AdvanceToNextLevel();
+
             MeteorSystem.Loop(deltaTime);
             PlayerSystem.Loop(deltaTime);
+
+            if (levelAdvancePending) AdvanceToNextLevel();
         }
 
         public bool DamageMeteor(int meteorId, int damage)
@@ -73,6 +80,28 @@ namespace SpaceCleaner.Core
                 meteor.Position,
                 meteor.CurrencyReward,
                 PlayerSystem.PlayerInstance.Currency));
+
+            if (MeteorSystem.RemainingMeteorCount == 0) levelAdvancePending = true;
+        }
+
+        private void AdvanceToNextLevel()
+        {
+            levelAdvancePending = false;
+            if (!LevelSystem.AdvanceToNextLevel()) return;
+
+            List<BaseWeapon> weapons = PlayerSystem.PlayerInstance.Weapons;
+            for (int i = 0; i < weapons.Count; i++)
+            {
+                weapons[i].OnLevelChanged();
+            }
+
+            MeteorSystem.LoadLevelData(LevelSystem.LevelData);
+            MeteorInstance firstMeteor = MeteorSystem.GetMeteor(0);
+            LevelChanged?.Invoke(new LevelChangedEventArgs(
+                LevelSystem.CurrentLevel,
+                MeteorSystem.MeteorCount,
+                firstMeteor.MaxHP,
+                firstMeteor.CurrencyReward));
         }
     }
 }

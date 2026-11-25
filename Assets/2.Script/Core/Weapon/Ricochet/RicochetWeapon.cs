@@ -64,6 +64,23 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
             base.Loop(deltaTime);
         }
 
+        internal override void OnLevelChanged()
+        {
+            for (int i = 0; i < projectiles.Count; i++)
+            {
+                RicochetProjectile projectile = projectiles[i];
+                RaiseEffect(
+                    WeaponEffectEventType.ProjectileExpired,
+                    projectile.InstanceId,
+                    projectile.TargetMeteorId,
+                    projectile.Position,
+                    projectile.Position);
+            }
+
+            projectiles.Clear();
+            base.OnLevelChanged();
+        }
+
         protected override bool Shoot()
         {
             MeteorInstance target = CurrentTarget;
