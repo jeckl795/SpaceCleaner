@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using SpaceCleaner.Core.Events;
+using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Player;
 using SpaceCleaner.Core.Weapon.Projectile;
 
@@ -20,9 +23,41 @@ namespace SpaceCleaner.Core.Weapon.BasicGun
             }
         }
 
+        protected override bool ContinueAfterTargetDestroyed => false;
+        protected override bool RetargetWhenOutOfRange => false;
+
         public BasicGunWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
-            : base(gameCore, player, definition, definition.Projectile, 0f)
+            : base(gameCore, player, definition, definition.Projectile)
         {
+        }
+
+        protected override void SelectTarget()
+        {
+            base.SelectTarget();
+            if (CurrentTarget == null)
+            {
+                CurrentTarget = GameCore.MeteorSystem.FindNearestMeteor(Player.Position);
+            }
+        }
+
+        protected override WeaponAttackInfo OnFinishedProjectile(
+            MeteorInstance target,
+            bool targetDestroyed,
+            Position2D impactPosition)
+        {
+            var hitMeteors = new List<WeaponMeteorHitInfo>();
+            if (!targetDestroyed && !target.IsDestroyed)
+            {
+                ApplyDamage(target, hitMeteors);
+            }
+
+            return CreateAttackInfo(
+                target.Id,
+                impactPosition,
+                0f,
+                0f,
+                hitMeteors,
+                new List<WeaponChainLinkInfo>());
         }
     }
 }

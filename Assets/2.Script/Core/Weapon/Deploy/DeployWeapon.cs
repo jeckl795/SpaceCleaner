@@ -37,7 +37,6 @@ namespace SpaceCleaner.Core.Weapon.Deploy
         private readonly WeaponData weaponData;
 
         public override float EngagementRange => weaponData.Range;
-        protected override float ExplosionRadius => weaponData.ExplosionRadius;
 
         public DeployWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
             : base(gameCore, player, definition)
@@ -47,15 +46,15 @@ namespace SpaceCleaner.Core.Weapon.Deploy
 
         public override void Loop(float deltaTime)
         {
-            SelectRandomTarget(weaponData.Range);
-            UpdateCooldown(deltaTime);
             UpdateDeployables();
+            base.Loop(deltaTime);
+        }
 
-            if (!Player.IsMoving ||
-                deployables.Count >= weaponData.MaxDeployables ||
-                !TryAttack())
+        protected override bool Shoot()
+        {
+            if (!Player.IsMoving || deployables.Count >= weaponData.MaxDeployables)
             {
-                return;
+                return false;
             }
 
             var deployable = new Deployable(
@@ -68,6 +67,7 @@ namespace SpaceCleaner.Core.Weapon.Deploy
                 -1,
                 deployable.Position,
                 deployable.Position);
+            return true;
         }
 
         private void UpdateDeployables()
@@ -83,7 +83,7 @@ namespace SpaceCleaner.Core.Weapon.Deploy
                 var damagedMeteorIds = new HashSet<int>();
                 var hitMeteors = new List<WeaponMeteorHitInfo>();
                 var chainLinks = new List<WeaponChainLinkInfo>();
-                ResolveImpact(
+                ResolveDeployableImpact(
                     deployable.Position,
                     hitMeteor,
                     damagedMeteorIds,
@@ -103,6 +103,41 @@ namespace SpaceCleaner.Core.Weapon.Deploy
                         hitMeteors,
                         chainLinks));
                 deployables.RemoveAt(i);
+            }
+        }
+
+        protected override void SelectTarget()
+        {
+            if (CurrentTarget != null &&
+                !CurrentTarget.IsDestroyed &&
+                IsWithinRange(CurrentTarget, weaponData.Range))
+            {
+                return;
+            }
+
+            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
+                Player.Position,
+                weaponData.Range);
+        }
+
+        private void ResolveDeployableImpact(
+            Position2D impactPosition,
+            MeteorInstance primaryTarget,
+            HashSet<int> damagedMeteorIds,
+            List<WeaponMeteorHitInfo> hitMeteors,
+            List<WeaponChainLinkInfo> chainLinks)
+        {
+            if (primaryTarget.IsDestroyed || !damagedMeteorIds.Add(primaryTarget.Id)) return;
+
+            ApplyDamage(primaryTarget, hitMeteors);
+            if (weaponData.ExplosionRadius <= 0f) return;
+
+            List<MeteorInstance> explosionTargets = FindMeteorsInRange(
+                impactPosition,
+                weaponData.ExplosionRadius);
+            for (int i = 0; i < explosionTargets.Count; i++)
+            {
+                ApplyDamageOnce(explosionTargets[i], damagedMeteorIds, hitMeteors);
             }
         }
 

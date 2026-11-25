@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using SpaceCleaner.Core.Events;
+using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Player;
 using SpaceCleaner.Core.Weapon.Projectile;
 
@@ -5,6 +8,8 @@ namespace SpaceCleaner.Core.Weapon.Missile
 {
     public class MissileWeapon : ProjectileWeapon
     {
+        private readonly float explosionRadius;
+
         public readonly struct WeaponData : IWeaponData
         {
             public WeaponCommonData Common { get; }
@@ -23,11 +28,49 @@ namespace SpaceCleaner.Core.Weapon.Missile
             }
         }
 
+        public MissileWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
+            : base(gameCore, player, definition, definition.Projectile)
+        {
+            explosionRadius = definition.ExplosionRadius;
+        }
+
         protected override bool ContinueAfterTargetDestroyed => true;
 
-        public MissileWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
-            : base(gameCore, player, definition, definition.Projectile, definition.ExplosionRadius)
+        protected override void SelectTarget()
         {
+            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
+                Player.Position,
+                EngagementRange);
+        }
+
+        protected override WeaponAttackInfo OnFinishedProjectile(
+            MeteorInstance target,
+            bool targetDestroyed,
+            Position2D impactPosition)
+        {
+            var damagedMeteorIds = new HashSet<int>();
+            var hitMeteors = new List<WeaponMeteorHitInfo>();
+            if (!targetDestroyed && !target.IsDestroyed &&
+                damagedMeteorIds.Add(target.Id))
+            {
+                ApplyDamage(target, hitMeteors);
+            }
+
+            List<MeteorInstance> explosionTargets = FindMeteorsInRange(
+                impactPosition,
+                explosionRadius);
+            for (int i = 0; i < explosionTargets.Count; i++)
+            {
+                ApplyDamageOnce(explosionTargets[i], damagedMeteorIds, hitMeteors);
+            }
+
+            return CreateAttackInfo(
+                target.Id,
+                impactPosition,
+                explosionRadius,
+                0f,
+                hitMeteors,
+                new List<WeaponChainLinkInfo>());
         }
     }
 }

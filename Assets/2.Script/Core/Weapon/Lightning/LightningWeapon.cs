@@ -39,7 +39,6 @@ namespace SpaceCleaner.Core.Weapon.Lightning
         private readonly WeaponData weaponData;
 
         public override float EngagementRange => weaponData.Range;
-        protected override float ExplosionRadius => weaponData.ExplosionRadius;
 
         public LightningWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
             : base(gameCore, player, definition)
@@ -47,19 +46,20 @@ namespace SpaceCleaner.Core.Weapon.Lightning
             weaponData = definition;
         }
 
-        public override void Loop(float deltaTime)
+        protected override bool Shoot()
         {
-            SelectRandomTarget(weaponData.Range);
-            UpdateCooldown(deltaTime);
-            if (weaponData.Common.Delay > 0f && !CanAttack) return;
-
             MeteorInstance target = CurrentTarget;
-            if (target == null || !TryAttack()) return;
+            if (target == null ||
+                target.IsDestroyed ||
+                !IsWithinRange(target, weaponData.Range))
+            {
+                return false;
+            }
 
             var damagedMeteorIds = new HashSet<int>();
             var hitMeteors = new List<WeaponMeteorHitInfo>();
             var chainLinks = new List<WeaponChainLinkInfo>();
-            ResolveImpact(
+            ResolveLightningImpact(
                 target.Position,
                 target,
                 damagedMeteorIds,
@@ -79,9 +79,24 @@ namespace SpaceCleaner.Core.Weapon.Lightning
                     0f,
                     hitMeteors,
                     chainLinks));
+            return true;
         }
 
-        protected override void ResolveImpact(
+        protected override void SelectTarget()
+        {
+            if (CurrentTarget != null &&
+                !CurrentTarget.IsDestroyed &&
+                IsWithinRange(CurrentTarget, weaponData.Range))
+            {
+                return;
+            }
+
+            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
+                Player.Position,
+                weaponData.Range);
+        }
+
+        private void ResolveLightningImpact(
             Position2D impactPosition,
             MeteorInstance primaryTarget,
             HashSet<int> damagedMeteorIds,
@@ -96,7 +111,23 @@ namespace SpaceCleaner.Core.Weapon.Lightning
 
             ApplyDamage(primaryTarget, hitMeteors);
             ResolveChain(primaryTarget, damagedMeteorIds, hitMeteors, chainLinks);
-            ResolveExplosion(impactPosition, weaponData.ExplosionRadius, damagedMeteorIds, hitMeteors);
+            ApplyExplosion(impactPosition, damagedMeteorIds, hitMeteors);
+        }
+
+        private void ApplyExplosion(
+            Position2D position,
+            HashSet<int> damagedMeteorIds,
+            List<WeaponMeteorHitInfo> hitMeteors)
+        {
+            if (weaponData.ExplosionRadius <= 0f) return;
+
+            List<MeteorInstance> targets = FindMeteorsInRange(
+                position,
+                weaponData.ExplosionRadius);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                ApplyDamageOnce(targets[i], damagedMeteorIds, hitMeteors);
+            }
         }
 
         private void ResolveChain(

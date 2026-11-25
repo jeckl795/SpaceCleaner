@@ -16,7 +16,7 @@ namespace SpaceCleaner.Core.Weapon
         public IWeaponData Definition { get; private set; }
         public MeteorInstance CurrentTarget { get; protected set; }
         public virtual float EngagementRange => 0f;
-        protected virtual float ExplosionRadius => 0f;
+        protected virtual bool RetargetWhenOutOfRange => true;
         protected bool CanAttack => delayRemaining <= 0f;
 
         protected BaseWeapon(GameCore gameCore, PlayerInstance player, IWeaponData definition)
@@ -26,40 +26,49 @@ namespace SpaceCleaner.Core.Weapon
             Definition = definition;
         }
 
-        public abstract void Loop(float deltaTime);
+        public virtual void Loop(float deltaTime)
+        {
+            if (CurrentTarget == null || CurrentTarget.IsDestroyed)
+            {
+                SelectTarget();
+            }
+
+            UpdateCooldown(deltaTime);
+            if (CurrentTarget == null || !CanAttack) return;
+            if (RetargetWhenOutOfRange && !IsWithinRange(CurrentTarget, EngagementRange))
+            {
+                SelectTarget();
+                if (CurrentTarget == null ||
+                    !IsWithinRange(CurrentTarget, EngagementRange))
+                {
+                    return;
+                }
+            }
+
+            if (Shoot()) delayRemaining = Definition.Common.Delay;
+        }
+
+        protected virtual void SelectTarget()
+        {
+            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
+                Player.Position,
+                EngagementRange);
+        }
+
+        protected abstract bool Shoot();
 
         protected void UpdateCooldown(float deltaTime)
         {
             delayRemaining = Math.Max(0f, delayRemaining - deltaTime);
         }
 
-        protected void SelectRandomTarget(float range)
+        protected bool IsWithinRange(MeteorInstance target, float range)
         {
-            if (CurrentTarget != null && !CurrentTarget.IsDestroyed)
-            {
-                double xDistance = CurrentTarget.Position.X - Player.Position.X;
-                double yDistance = CurrentTarget.Position.Y - Player.Position.Y;
-                if (xDistance * xDistance + yDistance * yDistance <= (double)range * range)
-                {
-                    return;
-                }
-            }
+            if (target == null) return false;
 
-            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
-                Player.Position,
-                range);
-            if (CurrentTarget == null)
-            {
-                CurrentTarget = GameCore.MeteorSystem.FindNearestMeteor(Player.Position);
-            }
-        }
-
-        protected bool TryAttack()
-        {
-            if (delayRemaining > 0f) return false;
-
-            delayRemaining = Definition.Common.Delay;
-            return true;
+            double xDistance = target.Position.X - Player.Position.X;
+            double yDistance = target.Position.Y - Player.Position.Y;
+            return xDistance * xDistance + yDistance * yDistance <= (double)range * range;
         }
 
         protected int GetNextInstanceId()
@@ -108,42 +117,6 @@ namespace SpaceCleaner.Core.Weapon
             }
 
             return targets;
-        }
-
-        protected virtual void ResolveImpact(
-            Position2D impactPosition,
-            MeteorInstance primaryTarget,
-            HashSet<int> damagedMeteorIds,
-            List<WeaponMeteorHitInfo> hitMeteors,
-            List<WeaponChainLinkInfo> chainLinks)
-        {
-            if (primaryTarget == null || primaryTarget.IsDestroyed ||
-                !damagedMeteorIds.Add(primaryTarget.Id))
-            {
-                return;
-            }
-
-            ApplyDamage(primaryTarget, hitMeteors);
-            ResolveExplosion(
-                impactPosition,
-                ExplosionRadius,
-                damagedMeteorIds,
-                hitMeteors);
-        }
-
-        protected void ResolveExplosion(
-            Position2D position,
-            float radius,
-            HashSet<int> damagedMeteorIds,
-            List<WeaponMeteorHitInfo> hitMeteors)
-        {
-            if (radius <= 0f) return;
-
-            List<MeteorInstance> targets = FindMeteorsInRange(position, radius);
-            for (int i = 0; i < targets.Count; i++)
-            {
-                ApplyDamageOnce(targets[i], damagedMeteorIds, hitMeteors);
-            }
         }
 
         protected void ApplyDamageOnce(

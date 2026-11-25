@@ -26,41 +26,41 @@ namespace SpaceCleaner.Core.Weapon.Projectile
         private readonly ProjectileSettings projectileSettings;
 
         public override float EngagementRange => projectileSettings.Range;
-        protected override float ExplosionRadius { get; }
-        protected virtual bool ContinueAfterTargetDestroyed => false;
+        protected abstract bool ContinueAfterTargetDestroyed { get; }
 
         protected ProjectileWeapon(
             GameCore gameCore,
             PlayerInstance player,
             IWeaponData definition,
-            ProjectileSettings projectileSettings,
-            float explosionRadius)
+            ProjectileSettings projectileSettings)
             : base(gameCore, player, definition)
         {
             this.projectileSettings = projectileSettings;
-            ExplosionRadius = explosionRadius;
         }
+
+        protected abstract WeaponAttackInfo OnFinishedProjectile(
+            MeteorInstance target,
+            bool targetDestroyed,
+            Position2D impactPosition);
 
         public override void Loop(float deltaTime)
         {
-            UpdateCooldown(deltaTime);
             UpdateProjectiles(deltaTime);
-            SelectRandomTarget(projectileSettings.Range);
+            base.Loop(deltaTime);
+        }
 
-            if (Definition.Common.Delay > 0f && !CanAttack) return;
-
+        protected override bool Shoot()
+        {
             MeteorInstance target = CurrentTarget;
-            if (target == null || target.IsDestroyed) return;
+            if (target == null || target.IsDestroyed) return false;
 
             double xDistance = target.Position.X - Player.Position.X;
             double yDistance = target.Position.Y - Player.Position.Y;
             double distanceSquared = xDistance * xDistance + yDistance * yDistance;
-            double rangeSquared = (double)projectileSettings.Range * projectileSettings.Range;
             if (distanceSquared == 0d ||
-                distanceSquared > rangeSquared ||
-                !TryAttack())
+                !IsWithinRange(target, projectileSettings.Range))
             {
-                return;
+                return false;
             }
 
             var projectile = new Projectile(
@@ -82,6 +82,7 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                 Player.Position,
                 target.Position,
                 Definition.Common.Id);
+            return true;
         }
 
         private void UpdateProjectiles(float deltaTime)
@@ -116,27 +117,11 @@ namespace SpaceCleaner.Core.Weapon.Projectile
 
                 if (projectile.Progress >= 1f)
                 {
-                    var damagedMeteorIds = new HashSet<int>();
-                    var hitMeteors = new List<WeaponMeteorHitInfo>();
-                    var chainLinks = new List<WeaponChainLinkInfo>();
                     Position2D impactPosition = projectile.TargetPosition;
-                    if (targetDestroyed)
-                    {
-                        ResolveExplosion(
-                            impactPosition,
-                            ExplosionRadius,
-                            damagedMeteorIds,
-                            hitMeteors);
-                    }
-                    else
-                    {
-                        ResolveImpact(
-                            impactPosition,
-                            target,
-                            damagedMeteorIds,
-                            hitMeteors,
-                            chainLinks);
-                    }
+                    WeaponAttackInfo attackInfo = OnFinishedProjectile(
+                        target,
+                        targetDestroyed,
+                        impactPosition);
                     projectile.SetPosition(impactPosition);
                     Position2D eventTargetPosition = targetDestroyed
                         ? impactPosition
@@ -149,13 +134,7 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                         eventTargetPosition,
                         projectile.DirectionX,
                         projectile.DirectionY,
-                        CreateAttackInfo(
-                            target.Id,
-                            impactPosition,
-                            ExplosionRadius,
-                            0f,
-                            hitMeteors,
-                            chainLinks));
+                        attackInfo);
                     projectiles.RemoveAt(i);
                     continue;
                 }

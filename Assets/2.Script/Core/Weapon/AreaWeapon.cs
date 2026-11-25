@@ -30,7 +30,6 @@ namespace SpaceCleaner.Core.Weapon.Area
         private readonly WeaponData weaponData;
 
         public override float EngagementRange => weaponData.AreaRadius;
-        protected override float ExplosionRadius => weaponData.ExplosionRadius;
 
         public AreaWeapon(GameCore gameCore, PlayerInstance player, WeaponData definition)
             : base(gameCore, player, definition)
@@ -38,19 +37,17 @@ namespace SpaceCleaner.Core.Weapon.Area
             weaponData = definition;
         }
 
-        public override void Loop(float deltaTime)
+        protected override bool Shoot()
         {
-            SelectRandomTarget(weaponData.AreaRadius);
-            UpdateCooldown(deltaTime);
             List<MeteorInstance> targets = FindMeteorsInRange(Player.Position, weaponData.AreaRadius);
-            if (targets.Count == 0 || !TryAttack()) return;
+            if (targets.Count == 0) return false;
 
             var damagedMeteorIds = new HashSet<int>();
             var hitMeteors = new List<WeaponMeteorHitInfo>();
             var chainLinks = new List<WeaponChainLinkInfo>();
             for (int i = 0; i < targets.Count; i++)
             {
-                ResolveImpact(
+                ResolveAreaImpact(
                     targets[i].Position,
                     targets[i],
                     damagedMeteorIds,
@@ -71,6 +68,42 @@ namespace SpaceCleaner.Core.Weapon.Area
                     weaponData.AreaRadius,
                     hitMeteors,
                     chainLinks));
+            return true;
+        }
+
+        protected override void SelectTarget()
+        {
+            if (CurrentTarget != null &&
+                !CurrentTarget.IsDestroyed &&
+                IsWithinRange(CurrentTarget, weaponData.AreaRadius))
+            {
+                return;
+            }
+
+            CurrentTarget = GameCore.MeteorSystem.FindRandomMeteorInRange(
+                Player.Position,
+                weaponData.AreaRadius);
+        }
+
+        private void ResolveAreaImpact(
+            Position2D impactPosition,
+            MeteorInstance primaryTarget,
+            HashSet<int> damagedMeteorIds,
+            List<WeaponMeteorHitInfo> hitMeteors,
+            List<WeaponChainLinkInfo> chainLinks)
+        {
+            if (primaryTarget.IsDestroyed || !damagedMeteorIds.Add(primaryTarget.Id)) return;
+
+            ApplyDamage(primaryTarget, hitMeteors);
+            if (weaponData.ExplosionRadius <= 0f) return;
+
+            List<MeteorInstance> explosionTargets = FindMeteorsInRange(
+                impactPosition,
+                weaponData.ExplosionRadius);
+            for (int i = 0; i < explosionTargets.Count; i++)
+            {
+                ApplyDamageOnce(explosionTargets[i], damagedMeteorIds, hitMeteors);
+            }
         }
     }
 }
