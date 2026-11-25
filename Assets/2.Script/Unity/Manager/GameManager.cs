@@ -17,6 +17,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private LevelDefinitionSO levelDefinition;
     [Header("Weapon Selection")]
     [SerializeField] private SelectWeaponPanel selectWeaponPanel;
+    [Header("Mini Map")]
+    [SerializeField] private MiniMapGraphic miniMapGraphic;
     [Header("Weapon Slots")]
     [SerializeField] private Transform weaponSlotContainer;
     [SerializeField] private WeaponSlotItem weaponSlotPrefab;
@@ -165,6 +167,14 @@ public class GameManager : MonoBehaviour
         {
             cameraFollowVelocity = Vector3.zero;
             mainCamera.transform.position = GetCameraTargetPosition();
+        }
+        if (miniMapGraphic == null)
+        {
+            Debug.LogError("Assign the mini map graphic in the Inspector.", this);
+        }
+        else
+        {
+            miniMapGraphic.Initialize(Core);
         }
         CoreInitialized?.Invoke(Core);
     }
