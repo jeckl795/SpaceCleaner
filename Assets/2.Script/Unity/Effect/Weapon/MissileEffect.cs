@@ -1,11 +1,30 @@
+using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
 using UnityEngine;
 
 public class MissileEffect : WeaponEffect
 {
+    private const int RingSegmentCount = 32;
+
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private ParticleSystem particleSystem;
+    [SerializeField] private LineRenderer blastRing;
+
+    private Position2D explosionCenter;
+    private float explosionRadius;
+    private float explosionTime;
     private bool exploded;
+
+    private void Update()
+    {
+        if (!exploded || !blastRing.enabled) return;
+
+        explosionTime += Time.deltaTime;
+        float progress = Mathf.Clamp01(explosionTime / 0.32f);
+        DrawRing(explosionRadius * progress);
+        blastRing.startColor = new Color(1f, 0.45f, 0.08f, 1f - progress);
+        if (progress >= 1f) blastRing.enabled = false;
+    }
 
     public override void Play(WeaponEffectInfo info)
     {
@@ -13,6 +32,7 @@ public class MissileEffect : WeaponEffect
         {
             case WeaponEffectEventType.ProjectileLaunched:
             case WeaponEffectEventType.DeployablePlaced:
+                blastRing.enabled = false;
                 particleSystem.Play();
                 break;
             case WeaponEffectEventType.ProjectileHit:
@@ -23,6 +43,7 @@ public class MissileEffect : WeaponEffect
             case WeaponEffectEventType.ProjectileExpired:
             case WeaponEffectEventType.DeployableExpired:
                 spriteRenderer.enabled = false;
+                blastRing.enabled = false;
                 particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 Destroy(gameObject, 0.1f);
                 break;
@@ -44,6 +65,16 @@ public class MissileEffect : WeaponEffect
             particleCount += info.AttackInfo.HitMeteors.Length * 4;
         }
 
+        explosionCenter = info.Position;
+        explosionRadius = radius;
+        explosionTime = 0f;
+        blastRing.enabled = explosionRadius > 0f;
+        if (blastRing.enabled)
+        {
+            blastRing.startColor = new Color(1f, 0.45f, 0.08f, 1f);
+            DrawRing(0f);
+        }
+
         ParticleSystem.MainModule main = particleSystem.main;
         main.loop = false;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
@@ -61,5 +92,17 @@ public class MissileEffect : WeaponEffect
         particleSystem.Play();
         particleSystem.Emit(particleCount);
         Destroy(gameObject, 1f);
+    }
+
+    private void DrawRing(float radius)
+    {
+        for (int i = 0; i < RingSegmentCount; i++)
+        {
+            float angle = Mathf.PI * 2f * i / RingSegmentCount;
+            blastRing.SetPosition(i, new Vector3(
+                explosionCenter.X + Mathf.Cos(angle) * radius,
+                explosionCenter.Y + Mathf.Sin(angle) * radius,
+                0f));
+        }
     }
 }

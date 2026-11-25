@@ -2002,6 +2002,7 @@ GameObject:
   - component: {fileID: 7468757494449740149}
   - component: {fileID: 1652641380518927651}
   - component: {fileID: 1105846500554644519}
+  - component: {fileID: 8110781989173655787}
   m_Layer: 0
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -2128,6 +2129,23 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8110781989173655787
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7334436899431242219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f401b423a14ea88d2e306143d5d035, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonInteractableTransition
+  targetButton: {fileID: 3788703794154913570}
+  graphic: {fileID: 1105846500554644519}
+  transitionType: 0
+  disabledSprite: {fileID: 0}
+  disabledTextColor: {r: 0.7176471, g: 0.20784314, b: 0.20784314, a: 1}
 --- !u!1 &7748945790853232080
 GameObject:
   m_ObjectHideFlags: 0
@@ -2841,6 +2859,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7108079078202966132}
     m_Modifications:
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Transition
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Interactable
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Colors.m_DisabledColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Colors.m_DisabledColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Colors.m_DisabledColor.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Colors.m_DisabledColor.r
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_SpriteState.m_DisabledSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 3817ed24122f74c45b6815084b7bf1a0, type: 3}
     - target: {fileID: 4198261248303232632, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       propertyPath: m_Pivot.x
       value: 1
@@ -2925,6 +2971,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4198261248303232633, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 33800ea627b19439fa59fbd2667c8eda, type: 3}
+    - target: {fileID: 4198261248303232633, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261248303232633, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261248303232633, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       propertyPath: m_Name
       value: Button01_lg_BtnText_Green
@@ -2962,12 +3024,28 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: d3d3eb31a89f65340881430d0dd0d318, type: 2}
     - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_fontColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_fontColor.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_fontColor.r
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       propertyPath: m_sharedMaterial
       value: 
       objectReference: {fileID: -1234342819784204436, guid: d3d3eb31a89f65340881430d0dd0d318, type: 2}
     - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       propertyPath: m_enableAutoSizing
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4294967295
       objectReference: {fileID: 0}
     - target: {fileID: 4198261249273729676, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       propertyPath: m_hasFontAssetChanged
@@ -2983,19 +3061,55 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4198261248303232632, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6462715947453855206}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1862243379991719423}
   m_SourcePrefab: {fileID: 100100000, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+--- !u!1 &325180526203787555 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+  m_PrefabInstance: {fileID: 4521752201741643612}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1862243379991719423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325180526203787555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16f401b423a14ea88d2e306143d5d035, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonInteractableTransition
+  targetButton: {fileID: 3788703794154913570}
+  graphic: {fileID: 325180526203787557}
+  transitionType: 1
+  disabledSprite: {fileID: 21300000, guid: 3817ed24122f74c45b6815084b7bf1a0, type: 3}
+  disabledTextColor: {r: 1, g: 0, b: 0, a: 1}
 --- !u!224 &325180526203787556 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4198261248303232632, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
   m_PrefabInstance: {fileID: 4521752201741643612}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &325180526203787557 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4198261248303232633, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+  m_PrefabInstance: {fileID: 4521752201741643612}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325180526203787555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &3788703794154913570 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
   m_PrefabInstance: {fileID: 4521752201741643612}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 325180526203787555}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}

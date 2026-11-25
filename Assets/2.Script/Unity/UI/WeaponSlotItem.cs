@@ -187,6 +187,8 @@ public sealed class WeaponSlotItem : MonoBehaviour
         int powerUpLevel = BaseWeapon.GetPowerUpLevel(upgradeLevel);
         int damage = core.WeaponSystem.GetWeaponDamage(weapon.Definition.Type);
         long upgradeCost = core.WeaponSystem.GetUpgradeCost(weapon.Definition.Type);
+        upgradeButton.interactable =
+            core.PlayerSystem.PlayerInstance.Currency >= upgradeCost;
 
         weaponNameText.text = weapon.Definition.Common.DisplayName;
         levelText.text = "Lv. " + weapon.UpgradeLevel;
@@ -210,6 +212,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     private void ClearWeaponInfo()
     {
+        upgradeButton.interactable = false;
         iconImage.sprite = null;
         weaponNameText.text = "";
         levelText.text = "";
