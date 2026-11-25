@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Echo
   m_EditorClassIdentifier: Assembly-CSharp::EchoWeaponDefinitionSO
   displayName: "\uC9C0\uC5F0\uD3ED\uBC1C"
+  displayIcon: {fileID: 2496568253211512109, guid: 5b036e9761fba16438fd61920760aabf, type: 3}
+  description: 
   delay: 4
   baseUpgradeCost: 200
   damageCoefficient: 2.9

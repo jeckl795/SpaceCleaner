@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Scatter
   m_EditorClassIdentifier: Assembly-CSharp::ScatterWeaponDefinitionSO
   displayName: "\uB2E4\uC911\uBD84\uD574\uAD11\uC120"
+  displayIcon: {fileID: -6493806149329056244, guid: 8f6b4e15021d35249876581b31ea073b, type: 3}
+  description: "\uBD80\uCC44\uAF34\uB0B4\uC758 \uC6B4\uC11D\uB4E4\uC5D0\n\uAD11\uC120\uC744 \uC3D8\uC544 \uD53C\uD574\uB97C \uC785\uD799\uB2C8\uB2E4."
   delay: 2
   baseUpgradeCost: 150
   damageCoefficient: 1.9

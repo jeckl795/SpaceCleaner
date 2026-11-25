@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Missile
   m_EditorClassIdentifier: Assembly-CSharp::MissileDefinitionSO
   displayName: "\uBBF8\uC0AC\uC77C"
+  displayIcon: {fileID: 809922863107215411, guid: 774c90f2e2b9ab548a570fa89e36e58e, type: 3}
+  description: "\uBA3C \uAC70\uB9AC\uB97C \uB0A0\uC544\uAC00 \uD3ED\uBC1C\uD558\uB294\n\uBBF8\uC0AC\uC77C\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4."
   delay: 4
   baseUpgradeCost: 250
   damageCoefficient: 1.9

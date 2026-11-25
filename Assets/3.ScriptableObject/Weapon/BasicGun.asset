@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: BasicGun
   m_EditorClassIdentifier: Assembly-CSharp::BasicGunDefinitionSO
   displayName: "\uAE30\uBCF8 \uCD1D"
+  displayIcon: {fileID: -2960153756505430377, guid: 40732220f805d1c47951d3386c72ef0a, type: 3}
+  description: "\uB2E8\uC77C \uC801\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4."
   delay: 0.4
   baseUpgradeCost: 10
   damageCoefficient: 1

@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: OrbitalBlade
   m_EditorClassIdentifier: Assembly-CSharp::OrbitalBladeWeaponDefinitionSO
   displayName: "\uACF5\uC804 \uBD84\uD574\uAE30"
+  displayIcon: {fileID: 6210203709756254377, guid: a790376a1f515604fa3546ea5035c336, type: 3}
+  description: "\uAE30\uCCB4 \uC8FC\uC704\uB97C \uACF5\uC804\uD558\uBA70\n\uC6B4\uC11D\uC5D0 \uD53C\uD574\uB97C \uC785\uD788\uB294\n\uCE7C\uB0A0\uC744 \uC18C\uD658\uD569\uB2C8\uB2E4."
   delay: 4
   baseUpgradeCost: 200
   damageCoefficient: 1.9

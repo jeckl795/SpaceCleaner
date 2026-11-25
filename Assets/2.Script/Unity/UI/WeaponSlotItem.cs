@@ -8,9 +8,10 @@ using UnityEngine.UI;
 
 public sealed class WeaponSlotItem : MonoBehaviour
 {
-    [SerializeField, Range(1, 3)] private int slotNumber = 1;
+    private int slotNumber;
     [SerializeField] private GameObject lockedContainer;
     [SerializeField] private GameObject unlockedContainer;
+    [SerializeField] private Image iconImage;
     [SerializeField] private TMP_Text weaponNameText;
     [SerializeField] private TMP_Text levelText;
     [SerializeField] private TMP_Text damageText;
@@ -28,11 +29,11 @@ public sealed class WeaponSlotItem : MonoBehaviour
     private void Start()
     {
         if (lockedContainer == null || unlockedContainer == null ||
-            weaponNameText == null || levelText == null ||
+            iconImage == null || weaponNameText == null || levelText == null ||
             damageText == null || upgradeCostText == null ||
             powerUpProgressSlider == null || upgradeButton == null ||
             unlockButton == null || powerUpToggles == null ||
-            powerUpToggles.Count != 5 || slotNumber < 1 || slotNumber > 3)
+            powerUpToggles.Count != 5 || slotNumber < 1)
         {
             Debug.LogError("Assign all WeaponSlotItem references in the Inspector.", this);
             enabled = false;
@@ -65,9 +66,9 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     public void SetSlotNumber(int number)
     {
-        if (number < 1 || number > 3)
+        if (number < 1)
         {
-            Debug.LogError("Weapon slot number must be between 1 and 3.", this);
+            Debug.LogError("Weapon slot number must be positive.", this);
             return;
         }
 
@@ -170,6 +171,9 @@ public sealed class WeaponSlotItem : MonoBehaviour
         {
             if (weapon != null) weapon.Upgraded -= OnWeaponUpgraded;
             weapon = slot.Weapon;
+            iconImage.sprite = weapon == null
+                ? null
+                : gameManager.GetWeaponIcon(weapon.Definition.Type);
             if (weapon != null) weapon.Upgraded += OnWeaponUpgraded;
         }
 
@@ -186,7 +190,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
         weaponNameText.text = weapon.Definition.Common.DisplayName;
         levelText.text = "Lv. " + weapon.UpgradeLevel;
-        damageText.text = damage.ToStringKMB();
+        damageText.text = "데미지:" + damage.ToStringKMB();
         upgradeCostText.text = upgradeCost.ToStringKMB();
 
         int previousPowerUpLevel;
@@ -202,13 +206,11 @@ public sealed class WeaponSlotItem : MonoBehaviour
             powerUpToggles[i].SetIsOnWithoutNotify(i < powerUpLevel);
         }
 
-        upgradeButton.interactable =
-            weapon.UpgradeLevel < int.MaxValue &&
-            core.PlayerSystem.PlayerInstance.Currency >= upgradeCost;
     }
 
     private void ClearWeaponInfo()
     {
+        iconImage.sprite = null;
         weaponNameText.text = "";
         levelText.text = "";
         damageText.text = "";
@@ -218,7 +220,6 @@ public sealed class WeaponSlotItem : MonoBehaviour
         powerUpProgressSlider.SetValueWithoutNotify(0f);
 
         foreach (var toggle in powerUpToggles) toggle.SetIsOnWithoutNotify(false);
-        upgradeButton.interactable = false;
     }
 
     private static void GetPowerUpRange(

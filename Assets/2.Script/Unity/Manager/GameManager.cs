@@ -15,15 +15,52 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject meteorPrefab;
     [SerializeField] private GameObject playerShipPrefab;
     [SerializeField] private LevelDefinitionSO levelDefinition;
+    [Header("Weapon Selection")]
+    [SerializeField] private SelectWeaponPanel selectWeaponPanel;
     [Header("Weapon Slots")]
     [SerializeField] private Transform weaponSlotContainer;
     [SerializeField] private WeaponSlotItem weaponSlotPrefab;
+    [Header("Currency Reward Effect")]
+    [SerializeField] private RectTransform currencyEffectContainer;
+    [SerializeField] private CurrencyRewardEffect currencyRewardEffectPrefab;
     [Header("Camera Follow")]
     [SerializeField] private Vector2 cameraOffset = new Vector2(0f, 1f);
     [SerializeField, Min(0f)] private float cameraFollowSmoothTime = 0.2f;
 
     public GameCore Core { get; private set; }
     public event Action<GameCore> CoreInitialized;
+
+    public Sprite GetWeaponIcon(WeaponType weaponType)
+    {
+        WeaponDefinitionSO definition = GetWeaponDefinition(weaponType);
+        if (definition == null) return null;
+
+        if (definition.DisplayIcon == null)
+        {
+            Debug.LogError("No icon assigned for weapon '" + definition.WeaponId + "'.", definition);
+        }
+        return definition.DisplayIcon;
+    }
+
+    public WeaponDefinitionSO GetWeaponDefinition(WeaponType weaponType)
+    {
+        if (levelDefinition == null)
+        {
+            Debug.LogError("Cannot find a weapon definition without a level definition.", this);
+            return null;
+        }
+
+        string weaponId = WeaponIds.GetId(weaponType);
+        WeaponDefinitionSO[] weaponDefinitions = levelDefinition.WeaponDefinitions;
+        for (int i = 0; i < weaponDefinitions.Length; i++)
+        {
+            WeaponDefinitionSO definition = weaponDefinitions[i];
+            if (definition.WeaponId == weaponId) return definition;
+        }
+
+        Debug.LogError("No weapon definition found for id '" + weaponId + "'.", levelDefinition);
+        return null;
+    }
 
     private Camera mainCamera;
     private Transform playerShipTransform;
@@ -90,6 +127,20 @@ public class GameManager : MonoBehaviour
         }
 
         Core = new GameCore(levelData);
+        if (selectWeaponPanel == null)
+        {
+            Debug.LogError("Assign the SelectWeaponPanel in the Inspector.", this);
+        }
+        else
+        {
+            selectWeaponPanel.Initialize(Core, this);
+        }
+
+        if (currencyEffectContainer == null || currencyRewardEffectPrefab == null)
+        {
+            Debug.LogError("Assign the currency effect container and prefab.", this);
+        }
+
         WeaponEffectPresenter effectPresenter = GetComponent<WeaponEffectPresenter>();
         if (effectPresenter == null) effectPresenter = gameObject.AddComponent<WeaponEffectPresenter>();
         effectPresenter.Initialize(Core, levelDefinition.WeaponDefinitions);
@@ -98,6 +149,7 @@ public class GameManager : MonoBehaviour
         Instantiate(gravityFieldPrefab, ToVector3(levelData.GravityFieldPosition), Quaternion.identity, transform);
 
         Core.LevelChanged += OnLevelChanged;
+        Core.MeteorDestroyed += OnMeteorDestroyed;
         CreateMeteorViews();
 
         GameObject playerShipObject = Instantiate(
@@ -122,7 +174,9 @@ public class GameManager : MonoBehaviour
     private void OnDestroy()
     {
         if (Core != null) Core.LevelChanged -= OnLevelChanged;
+        if (Core != null) Core.MeteorDestroyed -= OnMeteorDestroyed;
         if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
+        if (selectWeaponPanel != null) selectWeaponPanel.Deinitialize();
         ClearWeaponSlotItems();
         if (Instance == this) Instance = null;
     }
@@ -184,6 +238,35 @@ public class GameManager : MonoBehaviour
     {
         ClearMeteorViews();
         CreateMeteorViews();
+    }
+
+    private void OnMeteorDestroyed(MeteorDestroyedEventArgs args)
+    {
+        if (mainCamera == null || currencyEffectContainer == null ||
+            currencyRewardEffectPrefab == null)
+        {
+            return;
+        }
+
+        Vector3 screenPosition = mainCamera.WorldToScreenPoint(ToVector3(args.Position));
+        if (screenPosition.z <= 0f) return;
+
+        Canvas canvas = currencyEffectContainer.GetComponentInParent<Canvas>();
+        Camera eventCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.worldCamera
+            : null;
+        Vector2 effectPosition;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                currencyEffectContainer,
+                screenPosition,
+                eventCamera,
+                out effectPosition))
+        {
+            return;
+        }
+
+        CurrencyRewardEffect effect = Instantiate(currencyRewardEffectPrefab, currencyEffectContainer);
+        effect.Play(args.CurrencyReward, effectPosition);
     }
 
     private void CreateMeteorViews()

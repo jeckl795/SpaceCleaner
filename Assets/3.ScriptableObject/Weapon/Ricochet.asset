@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Ricochet
   m_EditorClassIdentifier: Assembly-CSharp::RicochetWeaponDefinitionSO
   displayName: "\uD295\uAE30\uB294\uD0C4\uD658"
+  displayIcon: {fileID: 4014158171869739303, guid: 82fdc3e663944d647b7e699fcd241c7a, type: 3}
+  description: "\uC778\uC811\uD55C \uB2E4\uB978\uC6B4\uC11D\uC73C\uB85C \uD295\uAE38 \uC218 \uC788\uB294\n\uD0C4\uD658\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4."
   delay: 3.5
   baseUpgradeCost: 150
   damageCoefficient: 1.9

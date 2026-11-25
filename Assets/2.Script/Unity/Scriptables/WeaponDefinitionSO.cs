@@ -5,6 +5,8 @@ public abstract class WeaponDefinitionSO : ScriptableObject
 {
     [Header("Display")]
     [SerializeField] private string displayName = "Weapon";
+    [SerializeField] private Sprite displayIcon;
+    [SerializeField, TextArea] private string description;
 
     [Header("Base Settings")]
     [SerializeField] private float delay = 1f;
@@ -16,6 +18,8 @@ public abstract class WeaponDefinitionSO : ScriptableObject
 
     public string WeaponId => WeaponIds.GetId(DefinitionType);
     public WeaponEffect WeaponEffectPrefab => weaponEffectPrefab;
+    public Sprite DisplayIcon => displayIcon;
+    public string Description => description;
 
     protected abstract WeaponType DefinitionType { get; }
 
