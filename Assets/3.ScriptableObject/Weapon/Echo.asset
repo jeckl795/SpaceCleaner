@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81408673620144eb83e48f49059eb1d2, type: 3}
   m_Name: Echo
   m_EditorClassIdentifier: Assembly-CSharp::EchoWeaponDefinitionSO
-  displayName: Delayed Echo
+  displayName: "\uC9C0\uC5F0\uD3ED\uBC1C"
   delay: 4
   baseUpgradeCost: 200
   damageCoefficient: 2.9
-  weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: 677386aebe94457aad0e348d6b5186d0, type: 3}
   range: 12
   echoDelay: 1.2
   explosionRadius: 2.2

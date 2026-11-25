@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f2ae0a13b8f4997b3098768964cdd23, type: 3}
   m_Name: Missile
   m_EditorClassIdentifier: Assembly-CSharp::MissileDefinitionSO
-  displayName: Missile
+  displayName: "\uBBF8\uC0AC\uC77C"
   delay: 4
   baseUpgradeCost: 250
   damageCoefficient: 1.9

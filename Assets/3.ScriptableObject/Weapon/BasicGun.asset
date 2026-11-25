@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1fcfb52dde4f8582b07870260dcc12, type: 3}
   m_Name: BasicGun
   m_EditorClassIdentifier: Assembly-CSharp::BasicGunDefinitionSO
-  displayName: Basic Gun
+  displayName: "\uAE30\uBCF8 \uCD1D"
   delay: 0.4
-  baseUpgradeCost: 100
-  damageCoefficient: 2.9
+  baseUpgradeCost: 10
+  damageCoefficient: 1
   weaponEffectPrefab: {fileID: 11400000, guid: da6e04e152564e64876b0e2414c64d23, type: 3}
   range: 1
   projectileSpeed: 10

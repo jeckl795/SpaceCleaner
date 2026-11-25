@@ -5,21 +5,90 @@ using SpaceCleaner.Core.Player;
 
 namespace SpaceCleaner.Core.Weapon
 {
+    public sealed class WeaponSlot
+    {
+        public int SlotNumber { get; private set; }
+        public bool IsUnlocked { get; internal set; }
+        public BaseWeapon Weapon { get; internal set; }
+
+        internal WeaponSlot(int slotNumber)
+        {
+            SlotNumber = slotNumber;
+        }
+    }
+
+    public sealed class SelectRequest
+    {
+        private readonly Func<SelectRequest, int, bool> selectOption;
+        private bool isChoosing;
+
+        public int SlotNumber { get; private set; }
+        public IReadOnlyList<IWeaponData> Options { get; private set; }
+        public bool IsCompleted { get; private set; }
+
+        internal SelectRequest(
+            int slotNumber,
+            IWeaponData[] options,
+            Func<SelectRequest, int, bool> selectOption)
+        {
+            SlotNumber = slotNumber;
+            Options = Array.AsReadOnly(options);
+            this.selectOption = selectOption;
+        }
+
+        public bool Choose(int optionIndex)
+        {
+            if (IsCompleted || isChoosing || optionIndex < 0 || optionIndex >= Options.Count)
+            {
+                return false;
+            }
+
+            isChoosing = true;
+            try
+            {
+                if (!selectOption(this, optionIndex)) return false;
+
+                IsCompleted = true;
+                return true;
+            }
+            finally
+            {
+                isChoosing = false;
+            }
+        }
+    }
+
     public class WeaponSystem
     {
+        private const int slotCount = 3;
         private int nextInstanceId;
         private readonly List<BaseWeapon> weapons = new List<BaseWeapon>();
+        private readonly WeaponSlot[] slots = new WeaponSlot[slotCount];
+        private readonly List<IWeaponData> availableWeaponDefinitions = new List<IWeaponData>();
+        private readonly HashSet<WeaponType> equippedWeaponTypes = new HashSet<WeaponType>();
+        private readonly Random random = new Random();
         private PlayerInstance player;
         private BaseWeapon basicGunWeapon;
+        private int nextSlotIndex = 1;
 
         public GameCore GameCore { get; private set; }
         public IReadOnlyList<BaseWeapon> Weapons => weapons;
+        public IReadOnlyList<WeaponSlot> Slots => slots;
+        public SelectRequest PendingSelectRequest { get; private set; }
 
         public event Action<WeaponEffectInfo> WeaponEffectTriggered;
+        public event Action<WeaponSlot> SlotChanged;
+        public event Action<SelectRequest> SelectPopupOpened;
 
         public WeaponSystem(GameCore gameCore)
         {
             GameCore = gameCore;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i] = new WeaponSlot(i + 1);
+            }
+
+            slots[0].IsUnlocked = true;
         }
 
         internal void Initialize(PlayerInstance player, IWeaponData[] weaponDatas)
@@ -29,36 +98,126 @@ namespace SpaceCleaner.Core.Weapon
             if (this.player != null) throw new InvalidOperationException("WeaponSystem is already initialized.");
 
             this.player = player;
+            IWeaponData basicGunDefinition = null;
             for (int i = 0; i < weaponDatas.Length; i++)
             {
-                AddWeapon(weaponDatas[i]);
+                IWeaponData definition = weaponDatas[i];
+                if (definition == null) throw new ArgumentException("Weapon definitions cannot contain null.", nameof(weaponDatas));
+
+                if (definition.Type == WeaponType.BasicGun)
+                {
+                    if (basicGunDefinition == null) basicGunDefinition = definition;
+                }
+                else
+                {
+                    availableWeaponDefinitions.Add(definition);
+                }
             }
-        }
 
-        public BaseWeapon AddWeapon(IWeaponData definition)
-        {
-            if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
-            if (definition == null) throw new ArgumentNullException(nameof(definition));
-
-            BaseWeapon weapon = WeaponFactory.Create(GameCore, player, definition);
-            AddWeapon(weapon);
-            return weapon;
-        }
-
-        public void AddWeapon(BaseWeapon weapon)
-        {
-            if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
-            if (weapon == null) throw new ArgumentNullException(nameof(weapon));
-            if (weapon.GameCore != GameCore || weapon.Player != player)
+            if (basicGunDefinition == null)
             {
-                throw new ArgumentException("Weapon must belong to this game and its player.", nameof(weapon));
+                throw new ArgumentException("The first weapon slot requires a basic weapon.", nameof(weaponDatas));
             }
 
+            EquipWeapon(0, basicGunDefinition);
+        }
+
+        public bool OpenSlot()
+        {
+            if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
+            if (PendingSelectRequest != null || nextSlotIndex >= slots.Length) return false;
+
+            List<IWeaponData> candidates = new List<IWeaponData>();
+            HashSet<WeaponType> candidateTypes = new HashSet<WeaponType>();
+            for (int i = 0; i < availableWeaponDefinitions.Count; i++)
+            {
+                IWeaponData definition = availableWeaponDefinitions[i];
+                if (equippedWeaponTypes.Contains(definition.Type) ||
+                    !candidateTypes.Add(definition.Type))
+                {
+                    continue;
+                }
+
+                candidates.Add(definition);
+            }
+
+            if (candidates.Count < 2) return false;
+
+            IWeaponData[] options = new IWeaponData[2];
+            for (int i = 0; i < options.Length; i++)
+            {
+                int selectedIndex = random.Next(candidates.Count);
+                options[i] = candidates[selectedIndex];
+                candidates.RemoveAt(selectedIndex);
+            }
+
+            WeaponSlot slot = slots[nextSlotIndex];
+            slot.IsUnlocked = true;
+            PendingSelectRequest = new SelectRequest(
+                slot.SlotNumber,
+                options,
+                CompleteSelection);
+            SlotChanged?.Invoke(slot);
+            SelectPopupOpened?.Invoke(PendingSelectRequest);
+            return true;
+        }
+
+        public bool UpgradeWeapon(WeaponType weaponType)
+        {
+            return GetEquippedWeapon(weaponType).TryUpgrade();
+        }
+
+        public int GetWeaponDamage(WeaponType weaponType)
+        {
+            return GetEquippedWeapon(weaponType).Damage;
+        }
+
+        public long GetUpgradeCost(WeaponType weaponType)
+        {
+            return GetEquippedWeapon(weaponType).NextUpgradeCost;
+        }
+
+        private bool CompleteSelection(SelectRequest request, int optionIndex)
+        {
+            if (!ReferenceEquals(PendingSelectRequest, request) ||
+                request.SlotNumber != slots[nextSlotIndex].SlotNumber ||
+                slots[nextSlotIndex].Weapon != null)
+            {
+                return false;
+            }
+
+            IWeaponData selectedDefinition = request.Options[optionIndex];
+            EquipWeapon(nextSlotIndex, selectedDefinition);
+            PendingSelectRequest = null;
+            nextSlotIndex++;
+            return true;
+        }
+
+        private BaseWeapon GetEquippedWeapon(WeaponType weaponType)
+        {
+            for (int i = 0; i < weapons.Count; i++)
+            {
+                BaseWeapon weapon = weapons[i];
+                if (weapon.Definition.Type == weaponType) return weapon;
+            }
+
+            throw new InvalidOperationException(
+                "Weapon type '" + weaponType + "' is not equipped.");
+        }
+
+        private void EquipWeapon(int slotIndex, IWeaponData definition)
+        {
+            BaseWeapon weapon = WeaponFactory.Create(GameCore, player, definition);
             weapons.Add(weapon);
+            slots[slotIndex].Weapon = weapon;
+            equippedWeaponTypes.Add(definition.Type);
+
             if (basicGunWeapon == null && weapon.Definition.Type == WeaponType.BasicGun)
             {
                 basicGunWeapon = weapon;
             }
+
+            SlotChanged?.Invoke(slots[slotIndex]);
         }
 
         internal BaseWeapon FindMovementTargetWeapon()

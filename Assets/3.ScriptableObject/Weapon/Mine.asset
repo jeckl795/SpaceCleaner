@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47215910117f419ab765d61442b1b5a0, type: 3}
   m_Name: Mine
   m_EditorClassIdentifier: Assembly-CSharp::DeployWeaponDefinitionSO
-  displayName: Mine Layer
+  displayName: "\uC9C0\uB8B0\uC124\uCE58"
   delay: 4
   baseUpgradeCost: 200
   damageCoefficient: 2.9
-  weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: 40c785f3c99c4c3eb51e11366d5d1e57, type: 3}
   range: 15
   triggerRadius: 0.7
   maxDeployables: 100

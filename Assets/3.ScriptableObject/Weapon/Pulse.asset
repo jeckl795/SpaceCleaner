@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47215910117f419ab765d61442b1b5a1, type: 3}
   m_Name: Pulse
   m_EditorClassIdentifier: Assembly-CSharp::AreaWeaponDefinitionSO
-  displayName: Pulse Wave
+  displayName: "\uCDA9\uACA9\uD30C"
   delay: 0.5
   baseUpgradeCost: 100
   damageCoefficient: 1.9
-  weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: 7fc3bd470f6c40a4b7694af9dd6086b9, type: 3}
   areaRadius: 2.2
   explosionRadius: 0

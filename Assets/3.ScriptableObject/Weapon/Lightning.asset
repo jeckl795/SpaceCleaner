@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47215910117f419ab765d61442b1b59f, type: 3}
   m_Name: Lightning
   m_EditorClassIdentifier: Assembly-CSharp::LightningWeaponDefinitionSO
-  displayName: Lightning
+  displayName: "\uCF54\uC77C"
   delay: 3
   baseUpgradeCost: 200
   damageCoefficient: 1.9

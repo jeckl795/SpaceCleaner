@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab0940d50aef467191e8781818d97c7d, type: 3}
   m_Name: Ricochet
   m_EditorClassIdentifier: Assembly-CSharp::RicochetWeaponDefinitionSO
-  displayName: Ricochet Shot
+  displayName: "\uD295\uAE30\uB294\uD0C4\uD658"
   delay: 3.5
   baseUpgradeCost: 150
   damageCoefficient: 1.9
-  weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: 3911ccddc09c4298b6cf566ea6af9423, type: 3}
   range: 3
   speed: 9
   bounceRange: 5

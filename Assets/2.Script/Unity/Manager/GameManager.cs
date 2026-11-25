@@ -4,6 +4,7 @@ using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
 using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Level;
+using SpaceCleaner.Core.Weapon;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -14,6 +15,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject meteorPrefab;
     [SerializeField] private GameObject playerShipPrefab;
     [SerializeField] private LevelDefinitionSO levelDefinition;
+    [Header("Weapon Slots")]
+    [SerializeField] private Transform weaponSlotContainer;
+    [SerializeField] private WeaponSlotItem weaponSlotPrefab;
     [Header("Camera Follow")]
     [SerializeField] private Vector2 cameraOffset = new Vector2(0f, 1f);
     [SerializeField, Min(0f)] private float cameraFollowSmoothTime = 0.2f;
@@ -25,6 +29,7 @@ public class GameManager : MonoBehaviour
     private Transform playerShipTransform;
     private Vector3 cameraFollowVelocity;
     private readonly List<GameObject> meteorObjects = new List<GameObject>();
+    private readonly List<WeaponSlotItem> weaponSlotItems = new List<WeaponSlotItem>();
 
     private void Awake()
     {
@@ -88,6 +93,7 @@ public class GameManager : MonoBehaviour
         WeaponEffectPresenter effectPresenter = GetComponent<WeaponEffectPresenter>();
         if (effectPresenter == null) effectPresenter = gameObject.AddComponent<WeaponEffectPresenter>();
         effectPresenter.Initialize(Core, levelDefinition.WeaponDefinitions);
+        InitializeWeaponSlotItems();
 
         Instantiate(gravityFieldPrefab, ToVector3(levelData.GravityFieldPosition), Quaternion.identity, transform);
 
@@ -116,7 +122,62 @@ public class GameManager : MonoBehaviour
     private void OnDestroy()
     {
         if (Core != null) Core.LevelChanged -= OnLevelChanged;
+        if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
+        ClearWeaponSlotItems();
         if (Instance == this) Instance = null;
+    }
+
+    private void InitializeWeaponSlotItems()
+    {
+        if (weaponSlotContainer == null || weaponSlotPrefab == null)
+        {
+            Debug.LogError("Assign the weapon slot container and prefab.", this);
+            return;
+        }
+
+        Core.WeaponSystem.SlotChanged += OnWeaponSlotChanged;
+        RefreshWeaponSlotItems();
+    }
+
+    private void OnWeaponSlotChanged(WeaponSlot slot) => RefreshWeaponSlotItems();
+
+    private void RefreshWeaponSlotItems()
+    {
+        if (Core == null || weaponSlotContainer == null || weaponSlotPrefab == null) return;
+
+        var slots = Core.WeaponSystem.Slots;
+        int openSlotCount = 0;
+        while (openSlotCount < slots.Count && slots[openSlotCount].Weapon != null)
+        {
+            openSlotCount++;
+        }
+
+        int desiredCount = Mathf.Min(slots.Count, openSlotCount + 1);
+        while (weaponSlotItems.Count > desiredCount)
+        {
+            int lastIndex = weaponSlotItems.Count - 1;
+            var item = weaponSlotItems[lastIndex];
+            weaponSlotItems.RemoveAt(lastIndex);
+            if(item != null) Destroy(item.gameObject);
+        }
+
+        while (weaponSlotItems.Count < desiredCount)
+        {
+            int slotNumber = weaponSlotItems.Count + 1;
+            var item = Instantiate(weaponSlotPrefab, weaponSlotContainer);
+            item.SetSlotNumber(slotNumber);
+            weaponSlotItems.Add(item);
+        }
+    }
+
+    private void ClearWeaponSlotItems()
+    {
+        foreach(var item in weaponSlotItems)
+        {
+            if(item != null) Destroy(item.gameObject);
+        }
+
+        weaponSlotItems.Clear();
     }
 
     private void OnLevelChanged(LevelChangedEventArgs args)

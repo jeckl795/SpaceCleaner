@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7dd095882e9141f9aeff5fbdb60f36c5, type: 3}
   m_Name: Scatter
   m_EditorClassIdentifier: Assembly-CSharp::ScatterWeaponDefinitionSO
-  displayName: Scatter Shot
+  displayName: "\uB2E4\uC911\uBD84\uD574\uAD11\uC120"
   delay: 2
   baseUpgradeCost: 150
   damageCoefficient: 1.9
-  weaponEffectPrefab: {fileID: 11400000, guid: f8474c39f2204b6392209f1fb87f14ba, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: bed0f812ea794001bbcb458a289b22f6, type: 3}
   range: 4.2
   spreadAngleDegrees: 90
   pelletCount: 4

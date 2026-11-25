@@ -19,7 +19,7 @@ namespace SpaceCleaner.Core.Weapon
         public int Damage => CalculateDamage(Definition.Common.DamageCoefficient, UpgradeLevel);
         public long NextUpgradeCost => CalculateUpgradeCost(
             Definition.Common.BaseUpgradeCost,
-            (long)UpgradeLevel + 1L);
+            UpgradeLevel);
         public virtual float EngagementRange => 0f;
         protected virtual bool RetargetWhenOutOfRange => true;
         protected virtual bool RequiresTarget => true;
@@ -33,6 +33,7 @@ namespace SpaceCleaner.Core.Weapon
             GameCore = gameCore;
             Player = player;
             Definition = definition;
+            UpgradeLevel = 1;
             delayRemaining = definition.Common.Delay;
         }
 
@@ -181,9 +182,8 @@ namespace SpaceCleaner.Core.Weapon
                 throw new InvalidOperationException("Weapon damage coefficient must be finite and positive.");
             }
 
-            double damage = upgradeLevel == 0
-                ? coefficient
-                : coefficient * 1.1d * upgradeLevel * Math.Pow(2d, GetPowerUpLevel(upgradeLevel));
+            double damage = coefficient * 1.1d * upgradeLevel *
+                Math.Pow(2d, GetPowerUpLevel(upgradeLevel));
             if (damage >= int.MaxValue) return int.MaxValue;
             return Math.Max(1, (int)Math.Floor(damage));
         }

@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3a75f5374d54eb2b5d0c43035dc2090, type: 3}
   m_Name: Boomerang
   m_EditorClassIdentifier: Assembly-CSharp::BoomerangWeaponDefinitionSO
-  displayName: Boomerang
+  displayName: "\uBD80\uBA54\uB791"
   delay: 2
   baseUpgradeCost: 150
   damageCoefficient: 2.9
-  weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
+  weaponEffectPrefab: {fileID: 11400000, guid: e7450973089e4c5c9c66bdfbb6ce9175, type: 3}
   range: 8
   speed: 8
   travelDistance: 8

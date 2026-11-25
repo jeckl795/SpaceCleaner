@@ -3,40 +3,9 @@ using UnityEngine;
 
 public class MissileEffect : WeaponEffect
 {
-    private SpriteRenderer spriteRenderer;
-    private ParticleSystem particleSystem;
+    [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private ParticleSystem particleSystem;
     private bool exploded;
-
-    private void Awake()
-    {
-        spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-        spriteRenderer.sprite = WhiteSprite;
-        spriteRenderer.color = new Color(1f, 0.25f, 0.08f);
-        spriteRenderer.sortingOrder = 3;
-        transform.localScale = new Vector3(0.16f, 0.42f, 1f);
-
-        particleSystem = gameObject.AddComponent<ParticleSystem>();
-        ParticleSystem.MainModule main = particleSystem.main;
-        main.loop = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.45f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.3f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
-        main.startColor = new ParticleSystem.MinMaxGradient(
-            new Color(1f, 0.2f, 0.02f),
-            new Color(1f, 0.85f, 0.15f));
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-        ParticleSystem.EmissionModule emission = particleSystem.emission;
-        emission.rateOverTime = 18f;
-
-        ParticleSystem.ShapeModule shape = particleSystem.shape;
-        shape.shapeType = ParticleSystemShapeType.Cone;
-        shape.angle = 12f;
-        shape.radius = 0.02f;
-
-        ParticleSystemRenderer particleRenderer = particleSystem.GetComponent<ParticleSystemRenderer>();
-        particleRenderer.sortingOrder = 2;
-    }
 
     public override void Play(WeaponEffectInfo info)
     {
