@@ -2399,7 +2399,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16f401b423a14ea88d2e306143d5d035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonInteractableTransition
-  targetButton: {fileID: 3788703794154913570}
+  targetButton: {fileID: 3805980318539429581}
   graphic: {fileID: 1105846500554644519}
   transitionType: 0
   disabledSprite: {fileID: 0}
@@ -3090,7 +3090,7 @@ MonoBehaviour:
   - {fileID: 4621625108955030453}
   - {fileID: 4926601589029281119}
   - {fileID: 5200973220558709956}
-  upgradeButton: {fileID: 3788703794154913570}
+  upgradeButton: {fileID: 3805980318539429581}
   limitedSlotContainer: {fileID: 6651376253395246818}
 --- !u!114 &5872897621024582396
 MonoBehaviour:
@@ -3318,13 +3318,17 @@ PrefabInstance:
       propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
       value: 1801810542
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 4198261248303232632, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6462715947453855206}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3805980318539429581}
     - targetCorrespondingSourceObject: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1862243379991719423}
@@ -3334,6 +3338,50 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 4198261248303232639, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
   m_PrefabInstance: {fileID: 4521752201741643612}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &3805980318539429581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325180526203787555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b0c3e6f1a2d4c7e9f8a1b2c3d4e5f60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RepeatButton
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 325180526203787557}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &1862243379991719423
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3346,7 +3394,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16f401b423a14ea88d2e306143d5d035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonInteractableTransition
-  targetButton: {fileID: 3788703794154913570}
+  targetButton: {fileID: 3805980318539429581}
   graphic: {fileID: 325180526203787557}
   transitionType: 1
   disabledSprite: {fileID: 21300000, guid: 3817ed24122f74c45b6815084b7bf1a0, type: 3}
@@ -3365,17 +3413,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &3788703794154913570 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 744311839086710910, guid: 598d806e9275c4f8d96fec5b9ed5ad7c, type: 3}
-  m_PrefabInstance: {fileID: 4521752201741643612}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 325180526203787555}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1001 &6656489140583274812

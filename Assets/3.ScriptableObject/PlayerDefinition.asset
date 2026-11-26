@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerDefinitionSO
   startOffset: 2
   initialCurrency: 0
-  moveSpeed: 5
-  moveSpeedCoefficient: 0.3
+  moveSpeed: 2
+  moveSpeedCoefficient: 0.25
   gravityCoefficient: 0.08
   prestigeUpgradeBaseCost: 10
+  weaponSlotUpgradeBaseCost: 100
+  weaponSlotUpgradeCostMultiplier: 2

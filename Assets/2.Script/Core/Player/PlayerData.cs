@@ -10,6 +10,8 @@ namespace SpaceCleaner.Core.Player
         public float MoveSpeedCoefficient { get; private set; }
         public float GravityCoefficient { get; private set; }
         public long PrestigeUpgradeBaseCost { get; private set; }
+        public long WeaponSlotUpgradeBaseCost { get; private set; }
+        public double WeaponSlotUpgradeCostMultiplier { get; private set; }
 
         public PlayerData()
             : this(2f, 5f, 0)
@@ -17,7 +19,7 @@ namespace SpaceCleaner.Core.Player
         }
 
         public PlayerData(float startOffset, float moveSpeed, long initialCurrency)
-            : this(startOffset, moveSpeed, initialCurrency, 0.3f, 0.08f, 10L)
+            : this(startOffset, moveSpeed, initialCurrency, 0.3f, 0.08f, 10L, 100L, 2d)
         {
         }
 
@@ -27,7 +29,9 @@ namespace SpaceCleaner.Core.Player
             long initialCurrency,
             float moveSpeedCoefficient,
             float gravityCoefficient,
-            long prestigeUpgradeBaseCost)
+            long prestigeUpgradeBaseCost,
+            long weaponSlotUpgradeBaseCost,
+            double weaponSlotUpgradeCostMultiplier)
         {
             if (!IsFinite(startOffset) || startOffset < 0f)
                 throw new ArgumentOutOfRangeException(nameof(startOffset));
@@ -43,6 +47,11 @@ namespace SpaceCleaner.Core.Player
                 throw new ArgumentOutOfRangeException(nameof(gravityCoefficient));
             if (prestigeUpgradeBaseCost <= 0)
                 throw new ArgumentOutOfRangeException(nameof(prestigeUpgradeBaseCost));
+            if (weaponSlotUpgradeBaseCost <= 0)
+                throw new ArgumentOutOfRangeException(nameof(weaponSlotUpgradeBaseCost));
+            if (double.IsNaN(weaponSlotUpgradeCostMultiplier) || double.IsInfinity(weaponSlotUpgradeCostMultiplier) ||
+                weaponSlotUpgradeCostMultiplier < 1d)
+                throw new ArgumentOutOfRangeException(nameof(weaponSlotUpgradeCostMultiplier));
 
             StartOffset = startOffset;
             MoveSpeed = moveSpeed;
@@ -50,6 +59,8 @@ namespace SpaceCleaner.Core.Player
             MoveSpeedCoefficient = moveSpeedCoefficient;
             GravityCoefficient = gravityCoefficient;
             PrestigeUpgradeBaseCost = prestigeUpgradeBaseCost;
+            WeaponSlotUpgradeBaseCost = weaponSlotUpgradeBaseCost;
+            WeaponSlotUpgradeCostMultiplier = weaponSlotUpgradeCostMultiplier;
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

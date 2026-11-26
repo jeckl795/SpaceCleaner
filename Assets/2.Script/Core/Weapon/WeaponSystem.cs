@@ -62,6 +62,7 @@ namespace SpaceCleaner.Core.Weapon
 
     public class WeaponSystem
     {
+        public const int InitialMaxSlotCount = 3;
         private static readonly long[] slotUnlockCosts = { 0L, 500L, 3000L, 10000L, 50000L, 100000L };
         private int nextInstanceId;
         private readonly List<BaseWeapon> weapons = new List<BaseWeapon>();
@@ -79,7 +80,8 @@ namespace SpaceCleaner.Core.Weapon
         public GameCore GameCore { get; private set; }
         public IReadOnlyList<BaseWeapon> Weapons => weapons;
         public IReadOnlyList<WeaponSlot> Slots => slots;
-        public int MaxSlotCount { get; private set; } = 3;
+        public int MaxSlotCount { get; private set; } = InitialMaxSlotCount;
+        public int MaxSlotCapacity => slots.Length;
         public SelectRequest PendingSelectRequest { get; private set; }
         public double DpsElapsedSeconds { get; private set; }
         public double AttackDps => DpsElapsedSeconds > 0d ? GetAttackDamage() / DpsElapsedSeconds : 0d;
@@ -130,6 +132,15 @@ namespace SpaceCleaner.Core.Weapon
             }
 
             EquipWeapon(0, basicGunDefinition);
+        }
+
+        internal bool TryIncreaseMaxSlotCount()
+        {
+            if (MaxSlotCount >= slots.Length) return false;
+
+            MaxSlotCount++;
+            SlotChanged?.Invoke(slots[MaxSlotCount - 1]);
+            return true;
         }
 
         public bool OpenSlot()

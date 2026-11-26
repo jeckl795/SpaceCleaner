@@ -56,7 +56,8 @@ namespace SpaceCleaner.Core
 
         internal bool IsPrestiging => isPrestiging;
         public bool IsSimulating => simulationResult != null;
-        public bool CanPrestige => LevelSystem.CurrentLevel >= 3 && !isLooping && !isPrestiging &&
+        public bool IsPrestigeLevelReached => LevelSystem.CurrentLevel >= 3;
+        public bool CanPrestige => IsPrestigeLevelReached && !isLooping && !isPrestiging &&
             !isSpendingCurrency && !IsSimulating &&
             !MeteorSystem.IsProcessingDamage && !WeaponSystem.IsBusy &&
             !PlayerSystem.PlayerInstance.IsUpgrading;

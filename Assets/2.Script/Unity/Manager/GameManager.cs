@@ -10,6 +10,7 @@ using SpaceCleaner.Core.Level;
 using SpaceCleaner.Core.Player;
 using SpaceCleaner.Core.Weapon;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class GameManager : MonoBehaviour
 {
@@ -27,6 +28,7 @@ public class GameManager : MonoBehaviour
     [SerializeField, Range(0.01f, 100f)] private float orbitSmoothingLevel = 1f;
     [Header("Weapon Selection")]
     [SerializeField] private SelectWeaponPanel selectWeaponPanel;
+    [SerializeField] private PrestigePanel prestigePanel;
     [Header("Mini Map")]
     [SerializeField] private MiniMapGraphic miniMapGraphic;
     [Header("Weapon Slots")]
@@ -211,6 +213,15 @@ public class GameManager : MonoBehaviour
             selectWeaponPanel.Initialize(Core, this);
         }
 
+        if (prestigePanel == null)
+        {
+            Debug.LogError("Assign the PrestigePanel in the Inspector.", this);
+        }
+        else
+        {
+            prestigePanel.Initialize(Core, this);
+        }
+
         if (currencyEffectContainer == null || currencyRewardEffectPrefab == null)
         {
             Debug.LogError("Assign the currency effect container and prefab.", this);
@@ -259,9 +270,18 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         if (Core == null || !presentationReady || isPaused || isCalculating) return;
-        Core.Loop(Time.deltaTime);
+        Core.Loop(Time.deltaTime * GetDebugSpeedMultiplier());
         saveTimer += Time.unscaledDeltaTime;
         if (saveRequested || saveTimer >= saveInterval) SaveProgress(DateTimeOffset.UtcNow);
+    }
+
+    private static float GetDebugSpeedMultiplier()
+    {
+#if UNITY_EDITOR || DEBUG
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.tabKey.isPressed) return 10f;
+#endif
+        return 1f;
     }
 
     private void OnDestroy()
@@ -274,6 +294,7 @@ public class GameManager : MonoBehaviour
         if (Core != null) Core.PlayerSystem.PlayerInstance.PrestigeUpgraded -= OnPrestigeUpgraded;
         if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
         if (selectWeaponPanel != null) selectWeaponPanel.Deinitialize();
+        if (prestigePanel != null) prestigePanel.Deinitialize();
         ClearWeaponSlotItems();
         if (Instance == this) Instance = null;
     }
@@ -435,6 +456,7 @@ public class GameManager : MonoBehaviour
         previous.PlayerSystem.PlayerInstance.PrestigeUpgraded -= OnPrestigeUpgraded;
         previous.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
         if (selectWeaponPanel != null) selectWeaponPanel.Initialize(Core, this);
+        if (prestigePanel != null) prestigePanel.Initialize(Core, this);
         if (effectPresenter != null) effectPresenter.Initialize(Core, levelDefinition.WeaponDefinitions);
         Core.LevelChanged += OnLevelChanged;
         Core.MeteorDestroyed += OnMeteorDestroyed;

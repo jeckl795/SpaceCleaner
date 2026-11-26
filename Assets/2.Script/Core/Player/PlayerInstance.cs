@@ -16,6 +16,8 @@ namespace SpaceCleaner.Core.Player
         public long PrestigeToken { get; private set; }
         public int MoveSpeedUpgradeCount { get; private set; }
         public int GravityUpgradeCount { get; private set; }
+        public int WeaponSlotUpgradeCount => GameCore.WeaponSystem.MaxSlotCount - WeaponSystem.InitialMaxSlotCount;
+        public int MaxWeaponSlotUpgradeCount => GameCore.WeaponSystem.MaxSlotCapacity - WeaponSystem.InitialMaxSlotCount;
         public float MoveSpeed => (float)(Data.MoveSpeed * (1d + Data.MoveSpeedCoefficient * (double)MoveSpeedUpgradeCount));
         public float GravityStrength => 1f + Data.GravityCoefficient * GravityUpgradeCount;
         public float GravityReduction => Math.Min(0.9f, Data.GravityCoefficient * GravityUpgradeCount);
@@ -73,6 +75,35 @@ namespace SpaceCleaner.Core.Player
         public bool TryUpgradeMoveSpeed() => TryUpgradePrestige(false);
 
         public bool TryUpgradeGravity() => TryUpgradePrestige(true);
+
+        public long         GetWeaponSlotUpgradeCost() =>            UpgradeCostCalculator.Calculate(
+                Data.WeaponSlotUpgradeBaseCost,
+                WeaponSlotUpgradeCount,
+                Data.WeaponSlotUpgradeCostMultiplier);
+
+        public bool TryUpgradeWeaponSlot()
+        {
+            if (isUpgrading || GameCore.IsPrestiging || GameCore.IsSimulating) return false;
+            if (WeaponSlotUpgradeCount >= MaxWeaponSlotUpgradeCount) return false;
+
+            long cost = GetWeaponSlotUpgradeCost();
+            if (PrestigeToken < cost) return false;
+
+            isUpgrading = true;
+            try
+            {
+                if (!GameCore.WeaponSystem.TryIncreaseMaxSlotCount()) return false;
+
+                PrestigeToken -= cost;
+                PrestigeTokenChanged?.Invoke(this);
+                PrestigeUpgraded?.Invoke(this);
+                return true;
+            }
+            finally
+            {
+                isUpgrading = false;
+            }
+        }
 
         private bool TryUpgradePrestige(bool gravity)
         {

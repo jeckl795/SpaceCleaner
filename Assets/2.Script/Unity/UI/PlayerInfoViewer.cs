@@ -1,30 +1,34 @@
 using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
+using SpaceCleaner.Core.Player;
 using TMPro;
 using UnityEngine;
 
 public enum PlayerInfoValue
 {
-    Currency
+    Currency,
+    PrestigeToken
 }
 
 public sealed class PlayerInfoViewer : MonoBehaviour
 {
     [SerializeField] private PlayerInfoValue infoValue = PlayerInfoValue.Currency;
 
-    private TextMeshProUGUI currencyText;
+    private TextMeshProUGUI valueText;
     private GameManager gameManager;
     private GameCore subscribedCore;
+    private PlayerInstance subscribedPlayer;
 
     private void Awake()
     {
         switch (infoValue)
         {
             case PlayerInfoValue.Currency:
-                currencyText = GetComponent<TextMeshProUGUI>();
-                if (currencyText == null)
+            case PlayerInfoValue.PrestigeToken:
+                valueText = GetComponent<TextMeshProUGUI>();
+                if (valueText == null)
                 {
-                    Debug.LogError("Currency display requires a TextMeshProUGUI component.", this);
+                    Debug.LogError("Player info display requires a TextMeshProUGUI component.", this);
                     enabled = false;
                 }
                 break;
@@ -52,19 +56,32 @@ public sealed class PlayerInfoViewer : MonoBehaviour
     private void OnDestroy()
     {
         if (gameManager != null) gameManager.CoreInitialized -= OnCoreInitialized;
+        Unsubscribe();
+    }
+
+    private void Unsubscribe()
+    {
         if (subscribedCore != null) subscribedCore.CurrencyChanged -= OnCurrencyChanged;
+        if (subscribedPlayer != null) subscribedPlayer.PrestigeTokenChanged -= OnPrestigeTokenChanged;
+        subscribedCore = null;
+        subscribedPlayer = null;
     }
 
     private void OnCoreInitialized(GameCore core)
     {
-        if (subscribedCore != null) subscribedCore.CurrencyChanged -= OnCurrencyChanged;
+        Unsubscribe();
         subscribedCore = core;
 
         switch (infoValue)
         {
             case PlayerInfoValue.Currency:
                 subscribedCore.CurrencyChanged += OnCurrencyChanged;
-                RefreshCurrency(subscribedCore.PlayerSystem.PlayerInstance.Currency);
+                RefreshValue(subscribedCore.PlayerSystem.PlayerInstance.Currency);
+                break;
+            case PlayerInfoValue.PrestigeToken:
+                subscribedPlayer = subscribedCore.PlayerSystem.PlayerInstance;
+                subscribedPlayer.PrestigeTokenChanged += OnPrestigeTokenChanged;
+                RefreshValue(subscribedPlayer.PrestigeToken);
                 break;
             default:
                 Debug.LogError("Unsupported player info value: " + infoValue, this);
@@ -75,11 +92,16 @@ public sealed class PlayerInfoViewer : MonoBehaviour
 
     private void OnCurrencyChanged(CurrencyChangedEventArgs args)
     {
-        RefreshCurrency(args.CurrentBalance);
+        RefreshValue(args.CurrentBalance);
     }
 
-    private void RefreshCurrency(long currency)
+    private void OnPrestigeTokenChanged(PlayerInstance player)
     {
-        currencyText.text = currency.ToStringKMB();
+        RefreshValue(player.PrestigeToken);
+    }
+
+    private void RefreshValue(long value)
+    {
+        valueText.text = value.ToStringKMB();
     }
 }
