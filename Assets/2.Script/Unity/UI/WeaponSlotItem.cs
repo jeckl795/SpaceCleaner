@@ -9,7 +9,12 @@ using UnityEngine.UI;
 public sealed class WeaponSlotItem : MonoBehaviour
 {
     private int slotNumber;
+    [Header("Lock")]
     [SerializeField] private GameObject lockedContainer;
+    [SerializeField] private TMP_Text unlockCostText;
+    [SerializeField] private Button unlockButton;
+
+    [Header("Unlock")]
     [SerializeField] private GameObject unlockedContainer;
     [SerializeField] private Image iconImage;
     [SerializeField] private TMP_Text weaponNameText;
@@ -19,7 +24,9 @@ public sealed class WeaponSlotItem : MonoBehaviour
     [SerializeField] private Slider powerUpProgressSlider;
     [SerializeField] private List<Toggle> powerUpToggles = new List<Toggle>();
     [SerializeField] private Button upgradeButton;
-    [SerializeField] private Button unlockButton;
+
+    [Header("LimitedSlot")]
+    [SerializeField] private GameObject limitedSlotContainer;
 
     private GameManager gameManager;
     private GameCore core;
@@ -28,9 +35,9 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     private void Start()
     {
-        if (lockedContainer == null || unlockedContainer == null ||
+        if (lockedContainer == null || unlockedContainer == null || limitedSlotContainer == null ||
             iconImage == null || weaponNameText == null || levelText == null ||
-            damageText == null || upgradeCostText == null ||
+            damageText == null || upgradeCostText == null || unlockCostText == null ||
             powerUpProgressSlider == null || upgradeButton == null ||
             unlockButton == null || powerUpToggles == null ||
             powerUpToggles.Count != 5 || slotNumber < 1)
@@ -116,7 +123,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     private void OnSlotChanged(WeaponSlot changedSlot)
     {
-        if (slot == changedSlot) Refresh();
+        Refresh();
     }
 
     private void OnWeaponUpgraded(BaseWeapon upgradedWeapon)
@@ -135,6 +142,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
     private void OnClickUnlock()
     {
         if (core == null || slot == null || slot.IsUnlocked ||
+            slotNumber > core.WeaponSystem.MaxSlotCount ||
             !IsNextSlotToUnlock())
         {
             return;
@@ -162,10 +170,14 @@ public sealed class WeaponSlotItem : MonoBehaviour
     {
         if (core == null || slot == null) return;
 
+        bool isLimited = slotNumber > core.WeaponSystem.MaxSlotCount;
         bool isUnlocked = slot.IsUnlocked && slot.Weapon != null;
-        lockedContainer.SetActive(!isUnlocked);
-        unlockedContainer.SetActive(isUnlocked);
-        unlockButton.interactable = !slot.IsUnlocked && IsNextSlotToUnlock();
+        limitedSlotContainer.SetActive(isLimited);
+        lockedContainer.SetActive(!isLimited && !isUnlocked);
+        unlockedContainer.SetActive(!isLimited && isUnlocked);
+        unlockCostText.text = slot.UnlockCost.ToStringKMB();
+        unlockButton.interactable = !isLimited && !slot.IsUnlocked && IsNextSlotToUnlock() &&
+            core.PlayerSystem.PlayerInstance.Currency >= slot.UnlockCost;
 
         if (weapon != slot.Weapon)
         {

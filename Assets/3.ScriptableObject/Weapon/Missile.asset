@@ -20,5 +20,5 @@ MonoBehaviour:
   damageCoefficient: 1.9
   weaponEffectPrefab: {fileID: 11400000, guid: 4c01b488654841d29a25ee5f4e62a0b7, type: 3}
   range: 5
-  projectileSpeed: 12
+  projectileSpeed: 5
   explosionRadius: 3

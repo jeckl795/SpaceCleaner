@@ -209,14 +209,15 @@ public class GameManager : MonoBehaviour
     {
         if (Core == null || weaponSlotContainer == null || weaponSlotPrefab == null) return;
 
-        var slots = Core.WeaponSystem.Slots;
+        var weaponSystem = Core.WeaponSystem;
+        var slots = weaponSystem.Slots;
         int openSlotCount = 0;
         while (openSlotCount < slots.Count && slots[openSlotCount].Weapon != null)
         {
             openSlotCount++;
         }
 
-        int desiredCount = Mathf.Min(slots.Count, openSlotCount + 1);
+        int desiredCount = Mathf.Min(slots.Count, Mathf.Min(weaponSystem.MaxSlotCount, openSlotCount) + 1);
         while (weaponSlotItems.Count > desiredCount)
         {
             int lastIndex = weaponSlotItems.Count - 1;

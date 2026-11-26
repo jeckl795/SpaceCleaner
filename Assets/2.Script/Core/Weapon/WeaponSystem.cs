@@ -8,12 +8,14 @@ namespace SpaceCleaner.Core.Weapon
     public sealed class WeaponSlot
     {
         public int SlotNumber { get; private set; }
+        public long UnlockCost { get; private set; }
         public bool IsUnlocked { get; internal set; }
         public BaseWeapon Weapon { get; internal set; }
 
-        internal WeaponSlot(int slotNumber)
+        internal WeaponSlot(int slotNumber, long unlockCost)
         {
             SlotNumber = slotNumber;
+            UnlockCost = unlockCost;
         }
     }
 
@@ -60,20 +62,22 @@ namespace SpaceCleaner.Core.Weapon
 
     public class WeaponSystem
     {
-        private const int slotCount = 3;
+        private static readonly long[] slotUnlockCosts = { 0L, 500L, 3000L, 10000L, 50000L, 100000L };
         private int nextInstanceId;
         private readonly List<BaseWeapon> weapons = new List<BaseWeapon>();
-        private readonly WeaponSlot[] slots = new WeaponSlot[slotCount];
+        private readonly WeaponSlot[] slots = new WeaponSlot[slotUnlockCosts.Length];
         private readonly List<IWeaponData> availableWeaponDefinitions = new List<IWeaponData>();
         private readonly HashSet<WeaponType> equippedWeaponTypes = new HashSet<WeaponType>();
         private readonly Random random = new Random();
         private PlayerInstance player;
         private BaseWeapon basicGunWeapon;
         private int nextSlotIndex = 1;
+        private bool isOpeningSlot;
 
         public GameCore GameCore { get; private set; }
         public IReadOnlyList<BaseWeapon> Weapons => weapons;
         public IReadOnlyList<WeaponSlot> Slots => slots;
+        public int MaxSlotCount { get; private set; } = 3;
         public SelectRequest PendingSelectRequest { get; private set; }
 
         public event Action<WeaponEffectInfo> WeaponEffectTriggered;
@@ -85,7 +89,7 @@ namespace SpaceCleaner.Core.Weapon
             GameCore = gameCore;
             for (int i = 0; i < slots.Length; i++)
             {
-                slots[i] = new WeaponSlot(i + 1);
+                slots[i] = new WeaponSlot(i + 1, slotUnlockCosts[i]);
             }
 
             slots[0].IsUnlocked = true;
@@ -125,7 +129,8 @@ namespace SpaceCleaner.Core.Weapon
         public bool OpenSlot()
         {
             if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
-            if (PendingSelectRequest != null || nextSlotIndex >= slots.Length) return false;
+            if (isOpeningSlot || PendingSelectRequest != null || nextSlotIndex >= MaxSlotCount) return false;
+            if (player.Currency < slots[nextSlotIndex].UnlockCost) return false;
 
             List<IWeaponData> candidates = new List<IWeaponData>();
             HashSet<WeaponType> candidateTypes = new HashSet<WeaponType>();
@@ -152,14 +157,26 @@ namespace SpaceCleaner.Core.Weapon
             }
 
             WeaponSlot slot = slots[nextSlotIndex];
-            slot.IsUnlocked = true;
-            PendingSelectRequest = new SelectRequest(
+            SelectRequest request = new SelectRequest(
                 slot.SlotNumber,
                 options,
                 CompleteSelection);
-            SlotChanged?.Invoke(slot);
-            SelectPopupOpened?.Invoke(PendingSelectRequest);
-            return true;
+
+            isOpeningSlot = true;
+            try
+            {
+                if (!GameCore.TrySpendCurrency(slot.UnlockCost)) return false;
+
+                slot.IsUnlocked = true;
+                PendingSelectRequest = request;
+                SlotChanged?.Invoke(slot);
+                SelectPopupOpened?.Invoke(request);
+                return true;
+            }
+            finally
+            {
+                isOpeningSlot = false;
+            }
         }
 
         public bool UpgradeWeapon(WeaponType weaponType)
@@ -190,6 +207,7 @@ namespace SpaceCleaner.Core.Weapon
             EquipWeapon(nextSlotIndex, selectedDefinition);
             PendingSelectRequest = null;
             nextSlotIndex++;
+            SlotChanged?.Invoke(slots[nextSlotIndex - 1]);
             return true;
         }
 
@@ -216,8 +234,6 @@ namespace SpaceCleaner.Core.Weapon
             {
                 basicGunWeapon = weapon;
             }
-
-            SlotChanged?.Invoke(slots[slotIndex]);
         }
 
         internal BaseWeapon FindMovementTargetWeapon()
