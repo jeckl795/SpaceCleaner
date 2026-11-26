@@ -116,5 +116,16 @@ public class PlayerShipComponent : MonoBehaviour
         hasTargetPosition = true;
     }
 
+    public void ResetPosition()
+    {
+        if (instance == null) return;
+
+        Refresh();
+        transform.position = targetPosition;
+        transform.rotation = Quaternion.Euler(0f, 0f, instance.FacingAngleDegrees);
+        movementSmoothVelocity = Vector3.zero;
+        laserTimer = 0f;
+    }
+
     private static Vector3 ToVector3(Position2D position) => new Vector3(position.X, position.Y, 0f);
 }

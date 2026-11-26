@@ -1315,6 +1315,7 @@ MonoBehaviour:
   meteorPrefab: {fileID: 2007493236774749729, guid: 02314028880b1cf43815dcbe0c591f8d, type: 3}
   playerShipPrefab: {fileID: 8711837168900501551, guid: 79eacd1b71d414246bdb98dc458766ba, type: 3}
   levelDefinition: {fileID: 11400000, guid: 507e27d7894549a9ba862e50e55af0c0, type: 2}
+  playerDefinition: {fileID: 11400000, guid: 14925aab322543b69f116a5e2d682488, type: 2}
   selectWeaponPanel: {fileID: 803976709}
   miniMapGraphic: {fileID: 6602889873307}
   weaponSlotContainer: {fileID: 69236331}

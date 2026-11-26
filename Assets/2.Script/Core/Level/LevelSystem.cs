@@ -2,6 +2,7 @@ namespace SpaceCleaner.Core.Level
 {
     public class LevelSystem
     {
+        private readonly LevelData initialLevelData;
         public GameCore GameCore { get; private set; }
         public LevelData LevelData { get; private set; }
         public long CurrentLevel => LevelData.LevelNumber;
@@ -10,7 +11,10 @@ namespace SpaceCleaner.Core.Level
         {
             GameCore = gameCore;
             LevelData = levelData;
+            initialLevelData = levelData;
         }
+
+        internal void ResetForPrestige() => LevelData = initialLevelData;
 
         internal bool AdvanceToNextLevel()
         {

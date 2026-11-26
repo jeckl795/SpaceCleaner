@@ -70,15 +70,19 @@ namespace SpaceCleaner.Core.Weapon
         private readonly HashSet<WeaponType> equippedWeaponTypes = new HashSet<WeaponType>();
         private readonly Random random = new Random();
         private PlayerInstance player;
+        private IWeaponData basicGunDefinition;
         private BaseWeapon basicGunWeapon;
         private int nextSlotIndex = 1;
         private bool isOpeningSlot;
+        private bool isSelecting;
 
         public GameCore GameCore { get; private set; }
         public IReadOnlyList<BaseWeapon> Weapons => weapons;
         public IReadOnlyList<WeaponSlot> Slots => slots;
         public int MaxSlotCount { get; private set; } = 3;
         public SelectRequest PendingSelectRequest { get; private set; }
+        internal bool IsBusy => isOpeningSlot || isSelecting;
+        internal bool IsEquipped(BaseWeapon weapon) => weapons.Contains(weapon);
 
         public event Action<WeaponEffectInfo> WeaponEffectTriggered;
         public event Action<WeaponSlot> SlotChanged;
@@ -102,7 +106,6 @@ namespace SpaceCleaner.Core.Weapon
             if (this.player != null) throw new InvalidOperationException("WeaponSystem is already initialized.");
 
             this.player = player;
-            IWeaponData basicGunDefinition = null;
             for (int i = 0; i < weaponDatas.Length; i++)
             {
                 IWeaponData definition = weaponDatas[i];
@@ -129,7 +132,8 @@ namespace SpaceCleaner.Core.Weapon
         public bool OpenSlot()
         {
             if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
-            if (isOpeningSlot || PendingSelectRequest != null || nextSlotIndex >= MaxSlotCount) return false;
+            if (GameCore.IsPrestiging || isOpeningSlot || isSelecting ||
+                PendingSelectRequest != null || nextSlotIndex >= MaxSlotCount) return false;
             if (player.Currency < slots[nextSlotIndex].UnlockCost) return false;
 
             List<IWeaponData> candidates = new List<IWeaponData>();
@@ -196,20 +200,48 @@ namespace SpaceCleaner.Core.Weapon
 
         private bool CompleteSelection(SelectRequest request, int optionIndex)
         {
-            if (!ReferenceEquals(PendingSelectRequest, request) ||
+            if (GameCore.IsPrestiging || isSelecting ||
+                !ReferenceEquals(PendingSelectRequest, request) ||
                 request.SlotNumber != slots[nextSlotIndex].SlotNumber ||
                 slots[nextSlotIndex].Weapon != null)
             {
                 return false;
             }
 
-            IWeaponData selectedDefinition = request.Options[optionIndex];
-            EquipWeapon(nextSlotIndex, selectedDefinition);
-            PendingSelectRequest = null;
-            nextSlotIndex++;
-            SlotChanged?.Invoke(slots[nextSlotIndex - 1]);
-            return true;
+            isSelecting = true;
+            try
+            {
+                IWeaponData selectedDefinition = request.Options[optionIndex];
+                EquipWeapon(nextSlotIndex, selectedDefinition);
+                PendingSelectRequest = null;
+                nextSlotIndex++;
+                SlotChanged?.Invoke(slots[nextSlotIndex - 1]);
+                return true;
+            }
+            finally
+            {
+                isSelecting = false;
+            }
         }
+
+        internal void ResetForPrestige()
+        {
+            PendingSelectRequest = null;
+            weapons.Clear();
+            equippedWeaponTypes.Clear();
+            basicGunWeapon = null;
+            nextSlotIndex = 1;
+            nextInstanceId = 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].IsUnlocked = i == 0;
+                slots[i].Weapon = null;
+            }
+
+            EquipWeapon(0, basicGunDefinition);
+        }
+
+        internal void NotifyPrestigeReset() => SlotChanged?.Invoke(slots[0]);
 
         private BaseWeapon GetEquippedWeapon(WeaponType weaponType)
         {

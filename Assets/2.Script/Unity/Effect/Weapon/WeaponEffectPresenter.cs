@@ -7,6 +7,7 @@ using UnityEngine;
 public class WeaponEffectPresenter : MonoBehaviour
 {
     private GameCore gameCore;
+    private Transform effectContainer;
     private readonly Dictionary<string, WeaponDefinitionSO> definitions =
         new Dictionary<string, WeaponDefinitionSO>(StringComparer.Ordinal);
     private readonly Dictionary<int, WeaponEffect> projectileEffects = new Dictionary<int, WeaponEffect>();
@@ -16,8 +17,12 @@ public class WeaponEffectPresenter : MonoBehaviour
     {
         Unsubscribe();
         definitions.Clear();
-        projectileEffects.Clear();
-        deployableEffects.Clear();
+        ClearEffects();
+        if (effectContainer == null)
+        {
+            effectContainer = new GameObject("Weapon Effects").transform;
+            effectContainer.SetParent(transform, false);
+        }
         gameCore = core;
 
         for (int i = 0; i < weaponDefinitions.Length; i++)
@@ -27,6 +32,7 @@ public class WeaponEffectPresenter : MonoBehaviour
         }
 
         gameCore.WeaponSystem.WeaponEffectTriggered += OnWeaponEffectTriggered;
+        gameCore.PrestigeCompleted += ClearEffects;
     }
 
     private void OnDestroy()
@@ -109,7 +115,7 @@ public class WeaponEffectPresenter : MonoBehaviour
             definition.WeaponEffectPrefab,
             ToVector3(info.Position),
             GetRotation(info.DirectionX, info.DirectionY),
-            transform);
+            effectContainer);
     }
 
     private WeaponDefinitionSO GetDefinition(string weaponId)
@@ -145,6 +151,21 @@ public class WeaponEffectPresenter : MonoBehaviour
         if (gameCore == null) return;
 
         gameCore.WeaponSystem.WeaponEffectTriggered -= OnWeaponEffectTriggered;
+        gameCore.PrestigeCompleted -= ClearEffects;
         gameCore = null;
+    }
+
+    private void ClearEffects()
+    {
+        projectileEffects.Clear();
+        deployableEffects.Clear();
+        if (effectContainer == null) return;
+
+        for (int i = effectContainer.childCount - 1; i >= 0; i--)
+        {
+            GameObject effect = effectContainer.GetChild(i).gameObject;
+            effect.SetActive(false);
+            Destroy(effect);
+        }
     }
 }

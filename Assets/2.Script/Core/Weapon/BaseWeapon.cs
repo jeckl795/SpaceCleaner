@@ -17,9 +17,9 @@ namespace SpaceCleaner.Core.Weapon
         public MeteorInstance CurrentTarget { get; protected set; }
         public int UpgradeLevel { get; private set; }
         public int Damage => CalculateDamage(Definition.Common.DamageCoefficient, UpgradeLevel);
-        public long NextUpgradeCost => CalculateUpgradeCost(
+        public long NextUpgradeCost => UpgradeCostCalculator.Calculate(
             Definition.Common.BaseUpgradeCost,
-            UpgradeLevel);
+            UpgradeLevel - 1L);
         public virtual float EngagementRange => 0f;
         protected virtual bool RetargetWhenOutOfRange => true;
         protected virtual bool RequiresTarget => true;
@@ -39,7 +39,8 @@ namespace SpaceCleaner.Core.Weapon
 
         public bool TryUpgrade()
         {
-            if (UpgradeLevel == int.MaxValue ||
+            if (!GameCore.WeaponSystem.IsEquipped(this) ||
+                UpgradeLevel == int.MaxValue ||
                 !GameCore.TrySpendCurrency(NextUpgradeCost))
             {
                 return false;
@@ -186,18 +187,6 @@ namespace SpaceCleaner.Core.Weapon
                 Math.Pow(2d, GetPowerUpLevel(upgradeLevel));
             if (damage >= int.MaxValue) return int.MaxValue;
             return Math.Max(1, (int)Math.Floor(damage));
-        }
-
-        private static long CalculateUpgradeCost(long baseCost, long upgradeLevel)
-        {
-            if (baseCost <= 0)
-            {
-                throw new InvalidOperationException("Weapon base upgrade cost must be positive.");
-            }
-
-            double cost = baseCost * Math.Pow(1.2d, upgradeLevel - 1L);
-            if (double.IsInfinity(cost) || cost >= long.MaxValue) return long.MaxValue;
-            return Math.Max(1L, (long)Math.Floor(cost));
         }
 
         protected static WeaponAttackInfo CreateAttackInfo(

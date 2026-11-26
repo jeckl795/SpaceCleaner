@@ -4,6 +4,7 @@ using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
 using SpaceCleaner.Core.Map;
 using SpaceCleaner.Core.Level;
+using SpaceCleaner.Core.Player;
 using SpaceCleaner.Core.Weapon;
 using UnityEngine;
 
@@ -15,6 +16,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject meteorPrefab;
     [SerializeField] private GameObject playerShipPrefab;
     [SerializeField] private LevelDefinitionSO levelDefinition;
+    [SerializeField] private PlayerDefinitionSO playerDefinition;
     [Header("Weapon Selection")]
     [SerializeField] private SelectWeaponPanel selectWeaponPanel;
     [Header("Mini Map")]
@@ -66,6 +68,7 @@ public class GameManager : MonoBehaviour
 
     private Camera mainCamera;
     private Transform playerShipTransform;
+    private PlayerShipComponent playerShip;
     private Vector3 cameraFollowVelocity;
     private readonly List<GameObject> meteorObjects = new List<GameObject>();
     private readonly List<WeaponSlotItem> weaponSlotItems = new List<WeaponSlotItem>();
@@ -105,6 +108,13 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        if (playerDefinition == null)
+        {
+            Debug.LogError("Assign a player definition.", this);
+            enabled = false;
+            return;
+        }
+
         if (meteorPrefab.GetComponent<MeteorComponent>() == null)
         {
             Debug.LogError("Meteor prefab needs MeteorComponent.", this);
@@ -128,7 +138,16 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        Core = new GameCore(levelData);
+        PlayerData playerData;
+        string playerError;
+        if (!playerDefinition.TryCreatePlayerData(out playerData, out playerError))
+        {
+            Debug.LogError("Invalid player definition: " + playerError, playerDefinition);
+            enabled = false;
+            return;
+        }
+
+        Core = new GameCore(levelData, playerData);
         if (selectWeaponPanel == null)
         {
             Debug.LogError("Assign the SelectWeaponPanel in the Inspector.", this);
@@ -152,6 +171,7 @@ public class GameManager : MonoBehaviour
 
         Core.LevelChanged += OnLevelChanged;
         Core.MeteorDestroyed += OnMeteorDestroyed;
+        Core.PrestigeCompleted += OnPrestigeCompleted;
         CreateMeteorViews();
 
         GameObject playerShipObject = Instantiate(
@@ -159,7 +179,7 @@ public class GameManager : MonoBehaviour
             ToVector3(Core.PlayerSystem.PlayerInstance.Position),
             Quaternion.identity,
             transform);
-        PlayerShipComponent playerShip = playerShipObject.GetComponent<PlayerShipComponent>();
+        playerShip = playerShipObject.GetComponent<PlayerShipComponent>();
         playerShip.Instance = Core.PlayerSystem.PlayerInstance;
         playerShip.System = Core.PlayerSystem;
         playerShipTransform = playerShip.transform;
@@ -185,6 +205,7 @@ public class GameManager : MonoBehaviour
     {
         if (Core != null) Core.LevelChanged -= OnLevelChanged;
         if (Core != null) Core.MeteorDestroyed -= OnMeteorDestroyed;
+        if (Core != null) Core.PrestigeCompleted -= OnPrestigeCompleted;
         if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
         if (selectWeaponPanel != null) selectWeaponPanel.Deinitialize();
         ClearWeaponSlotItems();
@@ -249,6 +270,17 @@ public class GameManager : MonoBehaviour
     {
         ClearMeteorViews();
         CreateMeteorViews();
+    }
+
+    private void OnPrestigeCompleted()
+    {
+        if (playerShip == null) return;
+
+        playerShip.ResetPosition();
+        if (mainCamera == null) return;
+
+        cameraFollowVelocity = Vector3.zero;
+        mainCamera.transform.position = GetCameraTargetPosition();
     }
 
     private void OnMeteorDestroyed(MeteorDestroyedEventArgs args)

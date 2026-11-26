@@ -18,7 +18,16 @@ namespace SpaceCleaner.Core
         public event Action<MeteorDestroyedEventArgs> MeteorDestroyed;
         public event Action<CurrencyChangedEventArgs> CurrencyChanged;
         public event Action<LevelChangedEventArgs> LevelChanged;
+        public event Action PrestigeCompleted;
         private bool levelAdvancePending;
+        private bool isLooping;
+        private bool isPrestiging;
+        private bool isSpendingCurrency;
+
+        internal bool IsPrestiging => isPrestiging;
+        public bool CanPrestige => LevelSystem.CurrentLevel >= 3 && !isLooping && !isPrestiging &&
+            !isSpendingCurrency && !MeteorSystem.IsProcessingDamage && !WeaponSystem.IsBusy &&
+            !PlayerSystem.PlayerInstance.IsUpgrading;
 
         public GameCore()
             : this(LevelData.CreateDefault(), new PlayerData())
@@ -33,22 +42,75 @@ namespace SpaceCleaner.Core
         public GameCore(LevelData levelData, PlayerData playerData)
         {
             LevelSystem = new LevelSystem(this, levelData);
+            PlayerSystem = new PlayerSystem(this, playerData);
             MeteorSystem = new MeteorSystem(this);
             WeaponSystem = new WeaponSystem(this);
-            PlayerSystem = new PlayerSystem(this, playerData);
             WeaponSystem.Initialize(PlayerSystem.PlayerInstance, LevelSystem.LevelData.WeaponDatas);
             MeteorSystem.MeteorDestroyed += OnMeteorDestroyed;
+            PlayerSystem.PlayerInstance.GravityUpgraded += OnGravityUpgraded;
         }
 
         public void Loop(float deltaTime)
         {
-            if (levelAdvancePending) AdvanceToNextLevel();
+            if (isLooping || isPrestiging || isSpendingCurrency || MeteorSystem.IsProcessingDamage ||
+                WeaponSystem.IsBusy || PlayerSystem.PlayerInstance.IsUpgrading)
+                throw new InvalidOperationException("GameCore is already updating.");
+            isLooping = true;
+            try
+            {
+                if (levelAdvancePending) AdvanceToNextLevel();
 
-            MeteorSystem.Loop(deltaTime);
-            PlayerSystem.Loop(deltaTime);
-            WeaponSystem.Loop(deltaTime);
+                MeteorSystem.Loop(deltaTime);
+                PlayerSystem.Loop(deltaTime);
+                WeaponSystem.Loop(deltaTime);
 
-            if (levelAdvancePending) AdvanceToNextLevel();
+                if (levelAdvancePending) AdvanceToNextLevel();
+            }
+            finally
+            {
+                isLooping = false;
+            }
+        }
+
+        public long GetPrestigeReward()
+        {
+            long level = LevelSystem.CurrentLevel;
+            long progress = (long)(MeteorSystem.MeteorCount - MeteorSystem.RemainingMeteorCount) * 10L /
+                MeteorSystem.MeteorCount;
+            if (level > (long.MaxValue - progress) / 10L) return long.MaxValue;
+            return level * 10L + progress;
+        }
+
+        public bool TryPrestige()
+        {
+            if (!CanPrestige) return false;
+
+            isPrestiging = true;
+            try
+            {
+                long reward = GetPrestigeReward();
+                PlayerInstance player = PlayerSystem.PlayerInstance;
+                long previousCurrency = player.Currency;
+                levelAdvancePending = false;
+                LevelSystem.ResetForPrestige();
+                Position2D gravityPosition = LevelSystem.LevelData.GravityFieldPosition;
+                player.ResetForPrestige(
+                    new Position2D(gravityPosition.X, gravityPosition.Y - player.Data.StartOffset),
+                    reward);
+                MeteorSystem.LoadLevelData(LevelSystem.LevelData);
+                WeaponSystem.ResetForPrestige();
+
+                player.NotifyPrestigeReset();
+                CurrencyChanged?.Invoke(new CurrencyChangedEventArgs(previousCurrency, player.Currency));
+                NotifyLevelChanged();
+                WeaponSystem.NotifyPrestigeReset();
+                PrestigeCompleted?.Invoke();
+                return true;
+            }
+            finally
+            {
+                isPrestiging = false;
+            }
         }
 
         public bool DamageMeteor(int meteorId, int damage)
@@ -63,13 +125,24 @@ namespace SpaceCleaner.Core
                 throw new ArgumentOutOfRangeException(nameof(amount), "Currency spending cannot be negative.");
             }
 
-            PlayerInstance player = PlayerSystem.PlayerInstance;
-            long previousBalance = player.Currency;
-            if (!player.TrySpendCurrency(amount)) return false;
+            if (isPrestiging || isSpendingCurrency) return false;
+            isSpendingCurrency = true;
+            try
+            {
+                PlayerInstance player = PlayerSystem.PlayerInstance;
+                long previousBalance = player.Currency;
+                if (!player.TrySpendCurrency(amount)) return false;
 
-            CurrencyChanged?.Invoke(new CurrencyChangedEventArgs(previousBalance, player.Currency));
-            return true;
+                CurrencyChanged?.Invoke(new CurrencyChangedEventArgs(previousBalance, player.Currency));
+                return true;
+            }
+            finally
+            {
+                isSpendingCurrency = false;
+            }
         }
+
+        private void OnGravityUpgraded(PlayerInstance player) => MeteorSystem.RefreshGravity();
 
         private void OnMeteorDestroyed(MeteorInstance meteor)
         {
@@ -98,6 +171,11 @@ namespace SpaceCleaner.Core
             }
 
             MeteorSystem.LoadLevelData(LevelSystem.LevelData);
+            NotifyLevelChanged();
+        }
+
+        private void NotifyLevelChanged()
+        {
             MeteorInstance firstMeteor = MeteorSystem.GetMeteor(0);
             LevelChanged?.Invoke(new LevelChangedEventArgs(
                 LevelSystem.CurrentLevel,

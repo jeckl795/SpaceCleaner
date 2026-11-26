@@ -9,10 +9,12 @@ namespace SpaceCleaner.Core.Map
         private MeteorInstance[] meteors;
         private readonly Random random = new Random();
         private int remainingMeteorCount;
+        private int damageDepth;
 
         public GameCore GameCore { get; private set; }
         public int MeteorCount => meteors.Length;
         public int RemainingMeteorCount => remainingMeteorCount;
+        internal bool IsProcessingDamage => damageDepth > 0;
 
         public event Action<MeteorInstance> MeteorDestroyed;
 
@@ -109,12 +111,37 @@ namespace SpaceCleaner.Core.Map
 
         public bool DamageMeteor(int meteorId, int damage)
         {
-            MeteorInstance meteor = GetMeteor(meteorId);
-            if (!meteor.TakeDamage(damage)) return false;
+            if (GameCore.IsPrestiging) return false;
+            damageDepth++;
+            try
+            {
+                MeteorInstance meteor = GetMeteor(meteorId);
+                if (!meteor.TakeDamage(damage)) return false;
 
-            remainingMeteorCount--;
-            MeteorDestroyed?.Invoke(meteor);
-            return true;
+                remainingMeteorCount--;
+                MeteorDestroyed?.Invoke(meteor);
+                return true;
+            }
+            finally
+            {
+                damageDepth--;
+            }
+        }
+
+        internal void RefreshGravity()
+        {
+            Position2D center = GameCore.LevelSystem.LevelData.GravityFieldPosition;
+            float reduction = GameCore.PlayerSystem.PlayerInstance.GravityReduction;
+            var changed = new bool[meteors.Length];
+            for (int i = 0; i < meteors.Length; i++)
+            {
+                changed[i] = meteors[i].RefreshGravity(center, reduction);
+            }
+
+            for (int i = 0; i < meteors.Length; i++)
+            {
+                if (changed[i]) meteors[i].NotifyGravityUpdated();
+            }
         }
 
         internal void LoadLevelData(LevelData levelData)
@@ -126,7 +153,8 @@ namespace SpaceCleaner.Core.Map
             {
                 meteors[i] = new MeteorInstance(
                     levelData.GetMeteor(i),
-                    levelData.GravityFieldPosition);
+                    levelData.GravityFieldPosition,
+                    GameCore.PlayerSystem.PlayerInstance.GravityReduction);
             }
 
             remainingMeteorCount = meteors.Length;

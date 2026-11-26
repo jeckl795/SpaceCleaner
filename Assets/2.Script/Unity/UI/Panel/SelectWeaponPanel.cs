@@ -27,17 +27,22 @@ public sealed class SelectWeaponPanel : BasePanel
             return;
         }
 
-        if (core != null) core.WeaponSystem.SelectPopupOpened -= OnSelectPopupOpened;
+        Deinitialize();
 
         core = gameCore;
         gameManager = manager;
         core.WeaponSystem.SelectPopupOpened += OnSelectPopupOpened;
+        core.PrestigeCompleted += OnPrestigeCompleted;
         Close();
     }
 
     public void Deinitialize()
     {
-        if (core != null) core.WeaponSystem.SelectPopupOpened -= OnSelectPopupOpened;
+        if (core != null)
+        {
+            core.WeaponSystem.SelectPopupOpened -= OnSelectPopupOpened;
+            core.PrestigeCompleted -= OnPrestigeCompleted;
+        }
 
         core = null;
         gameManager = null;
@@ -62,7 +67,7 @@ public sealed class SelectWeaponPanel : BasePanel
 
     private void OnDestroy()
     {
-        if (core != null) core.WeaponSystem.SelectPopupOpened -= OnSelectPopupOpened;
+        Deinitialize();
         if (firstWeaponButton != null) firstWeaponButton.onClick.RemoveListener(OnClickFirstWeapon);
         if (secondWeaponButton != null) secondWeaponButton.onClick.RemoveListener(OnClickSecondWeapon);
     }
@@ -89,6 +94,12 @@ public sealed class SelectWeaponPanel : BasePanel
             secondWeaponIcon,
             secondWeaponNameText,
             secondWeaponDescriptionText);
+    }
+
+    private void OnPrestigeCompleted()
+    {
+        selectRequest = null;
+        Close();
     }
 
     private void OnClickFirstWeapon() => ChooseWeapon(0);

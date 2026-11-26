@@ -7,15 +7,27 @@ namespace SpaceCleaner.Core.Player
     public class PlayerInstance
     {
         private const float rotationSpeedDegreesPerSecond = 360f;
+        public const int MaxPrestigeUpgradeCount = 10;
+        private bool isUpgrading;
 
         public PlayerData Data { get; private set; }
         public GameCore GameCore { get; private set; }
         public long Currency { get; private set; }
+        public long PrestigeToken { get; private set; }
+        public int MoveSpeedUpgradeCount { get; private set; }
+        public int GravityUpgradeCount { get; private set; }
+        public float MoveSpeed => (float)(Data.MoveSpeed * (1d + Data.MoveSpeedCoefficient * (double)MoveSpeedUpgradeCount));
+        public float GravityStrength => 1f + Data.GravityCoefficient * GravityUpgradeCount;
+        public float GravityReduction => Math.Min(0.9f, Data.GravityCoefficient * GravityUpgradeCount);
         public Position2D Position { get; private set; }
         public float FacingAngleDegrees { get; private set; }
         public bool IsMoving { get; private set; }
 
         public event Action<PlayerInstance> Updated;
+        public event Action<PlayerInstance> PrestigeTokenChanged;
+        public event Action<PlayerInstance> PrestigeUpgraded;
+        public event Action<PlayerInstance> GravityUpgraded;
+        internal bool IsUpgrading => isUpgrading;
 
         internal PlayerInstance(
             GameCore gameCore,
@@ -52,6 +64,58 @@ namespace SpaceCleaner.Core.Player
             return true;
         }
 
+        public long GetMoveSpeedUpgradeCost() =>
+            UpgradeCostCalculator.Calculate(Data.PrestigeUpgradeBaseCost, MoveSpeedUpgradeCount);
+
+        public long GetGravityUpgradeCost() =>
+            UpgradeCostCalculator.Calculate(Data.PrestigeUpgradeBaseCost, GravityUpgradeCount);
+
+        public bool TryUpgradeMoveSpeed() => TryUpgradePrestige(false);
+
+        public bool TryUpgradeGravity() => TryUpgradePrestige(true);
+
+        private bool TryUpgradePrestige(bool gravity)
+        {
+            if (isUpgrading || GameCore.IsPrestiging) return false;
+            int upgradeCount = gravity ? GravityUpgradeCount : MoveSpeedUpgradeCount;
+            if (upgradeCount >= MaxPrestigeUpgradeCount) return false;
+
+            long cost = gravity ? GetGravityUpgradeCost() : GetMoveSpeedUpgradeCost();
+            if (PrestigeToken < cost) return false;
+
+            isUpgrading = true;
+            try
+            {
+                PrestigeToken -= cost;
+                if (gravity) GravityUpgradeCount++;
+                else MoveSpeedUpgradeCount++;
+
+                if (gravity) GravityUpgraded?.Invoke(this);
+                PrestigeTokenChanged?.Invoke(this);
+                PrestigeUpgraded?.Invoke(this);
+                return true;
+            }
+            finally
+            {
+                isUpgrading = false;
+            }
+        }
+
+        internal void ResetForPrestige(Position2D position, long reward)
+        {
+            Currency = Data.InitialCurrency;
+            PrestigeToken = PrestigeToken > long.MaxValue - reward ? long.MaxValue : PrestigeToken + reward;
+            Position = position;
+            FacingAngleDegrees = 0f;
+            IsMoving = false;
+        }
+
+        internal void NotifyPrestigeReset()
+        {
+            PrestigeTokenChanged?.Invoke(this);
+            NotifyUpdated();
+        }
+
         internal void Loop(float deltaTime)
         {
             IsMoving = false;
@@ -72,7 +136,7 @@ namespace SpaceCleaner.Core.Player
                 {
                     float approachDistance = attackRange * 0.5f;
                     float moveDistance = Math.Min(
-                        Data.MoveSpeed * deltaTime,
+                        MoveSpeed * deltaTime,
                         (float)distance - approachDistance);
                     MoveTowards(currentTarget.Position, moveDistance);
                 }
