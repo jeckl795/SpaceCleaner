@@ -133,7 +133,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     private void OnClickUpgrade()
     {
-        if (core == null || slot?.Weapon == null) return;
+        if (gameManager == null || !gameManager.CanAcceptInput || core == null || slot?.Weapon == null) return;
 
         core.WeaponSystem.UpgradeWeapon(slot.Weapon.Definition.Type);
         Refresh();
@@ -141,7 +141,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     private void OnClickUnlock()
     {
-        if (core == null || slot == null || slot.IsUnlocked ||
+        if (gameManager == null || !gameManager.CanAcceptInput || core == null || slot == null || slot.IsUnlocked ||
             slotNumber > core.WeaponSystem.MaxSlotCount ||
             !IsNextSlotToUnlock())
         {

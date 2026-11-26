@@ -67,6 +67,13 @@ namespace SpaceCleaner.Core.Weapon.Deploy
             base.OnLevelChanged();
         }
 
+        internal override void PresentRuntime()
+        {
+            for (int i = 0; i < deployables.Count; i++)
+                RaiseEffect(WeaponEffectEventType.DeployablePlaced, deployables[i].Id, -1,
+                    deployables[i].Position, deployables[i].Position);
+        }
+
         protected override bool Shoot()
         {
             if (!Player.IsMoving || deployables.Count >= weaponData.MaxDeployables)
@@ -93,8 +100,7 @@ namespace SpaceCleaner.Core.Weapon.Deploy
             {
                 Deployable deployable = deployables[i];
                 MeteorInstance hitMeteor = GameCore.MeteorSystem.FindRandomMeteorInRange(
-                    deployable.Position,
-                    weaponData.TriggerRadius);
+                    deployable.Position, weaponData.TriggerRadius);
                 if (hitMeteor == null) continue;
 
                 var damagedMeteorIds = new HashSet<int>();

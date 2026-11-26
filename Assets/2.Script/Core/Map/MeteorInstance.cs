@@ -4,12 +4,12 @@ namespace SpaceCleaner.Core.Map
 {
     public class MeteorInstance
     {
+        private readonly OrbitPath orbitPath;
         private double angleRadians;
         private float orbitRadius;
 
         public MeteorData Data { get; private set; }
         public Position2D Position { get; private set; }
-        public Position2D DestroyedPosition { get; private set; }
         public int CurHP { get; private set; }
         public bool IsDestroyed => CurHP == 0;
 
@@ -19,9 +19,12 @@ namespace SpaceCleaner.Core.Map
         public long CurrencyReward => Data.CurrencyReward;
 
         public event Action<MeteorInstance> Updated;
+        public event Action<MeteorInstance> Destroyed;
+        internal event Action<MeteorInstance> PositionChanged;
 
-        internal MeteorInstance(MeteorData data, Position2D center, float gravityReduction)
+        internal MeteorInstance(MeteorData data, Position2D center, float gravityReduction, OrbitPath orbitPath)
         {
+            this.orbitPath = orbitPath;
             Data = data;
             angleRadians = data.InitialAngleRadians;
             CurHP = data.MaxHP;
@@ -29,19 +32,44 @@ namespace SpaceCleaner.Core.Map
             UpdatePosition(center);
         }
 
-        public bool TakeDamage(int damage)
+        internal bool TakeDamage(int damage)
         {
             if (IsDestroyed) return false;
 
             CurHP = damage >= CurHP ? 0 : CurHP - damage;
-            if (IsDestroyed) DestroyedPosition = Position;
+            if (IsDestroyed) return true;
             NotifyUpdated();
-            return IsDestroyed;
+            return false;
+        }
+
+        internal void NotifyDestroyed()
+        {
+            Destroyed?.Invoke(this);
+            NotifyUpdated();
         }
 
         internal void Loop(float deltaTime, Position2D center)
         {
-            angleRadians = (angleRadians + Data.AngularSpeedRadiansPerSecond * deltaTime) % (Math.PI * 2d);
+            if (IsDestroyed) return;
+
+            double angleDelta = Data.AngularSpeedRadiansPerSecond * deltaTime;
+            angleRadians = (angleRadians + angleDelta) % (Math.PI * 2d);
+            if (UpdatePosition(center)) NotifyUpdated();
+        }
+
+        internal void RestoreHealth(int health)
+        {
+            if (health < 0 || health > MaxHP) throw new ArgumentOutOfRangeException(nameof(health));
+            CurHP = health;
+        }
+
+        internal double CaptureAngle() => angleRadians;
+
+        internal void RestoreAngle(double angle, Position2D center)
+        {
+            if (double.IsNaN(angle) || double.IsInfinity(angle))
+                throw new ArgumentOutOfRangeException(nameof(angle));
+            angleRadians = angle;
             if (UpdatePosition(center)) NotifyUpdated();
         }
 
@@ -57,13 +85,12 @@ namespace SpaceCleaner.Core.Map
 
         private bool UpdatePosition(Position2D center)
         {
-            Position2D newPosition = new Position2D(
-                center.X + orbitRadius * (float)Math.Cos(angleRadians),
-                center.Y + orbitRadius * (float)Math.Sin(angleRadians));
+            Position2D newPosition = orbitPath.GetPosition(angleRadians, center, orbitRadius);
 
             if (Position.X == newPosition.X && Position.Y == newPosition.Y) return false;
 
             Position = newPosition;
+            PositionChanged?.Invoke(this);
             return true;
         }
 

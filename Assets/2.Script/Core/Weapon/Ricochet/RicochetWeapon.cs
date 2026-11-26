@@ -39,12 +39,36 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
             public int InstanceId;
             public int InitialTargetId;
             public int TargetMeteorId;
+            public MeteorInstance Target;
+            public Position2D TargetPosition;
             public int LastTargetMeteorId = -1;
             public int RemainingBounces;
             public Position2D Position;
             public readonly HashSet<int> HitMeteorIds = new HashSet<int>();
             public readonly List<WeaponMeteorHitInfo> HitMeteors = new List<WeaponMeteorHitInfo>();
             public readonly List<WeaponChainLinkInfo> ChainLinks = new List<WeaponChainLinkInfo>();
+
+            public void SetTarget(MeteorInstance target)
+            {
+                DetachTarget();
+                Target = target;
+                TargetMeteorId = target.Id;
+                TargetPosition = target.Position;
+                target.Destroyed += OnTargetDestroyed;
+            }
+
+            public void DetachTarget()
+            {
+                if (Target == null) return;
+                Target.Destroyed -= OnTargetDestroyed;
+                Target = null;
+            }
+
+            private void OnTargetDestroyed(MeteorInstance meteor)
+            {
+                TargetPosition = meteor.Position;
+                DetachTarget();
+            }
         }
 
         private readonly WeaponData weaponData;
@@ -69,6 +93,7 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
             for (int i = 0; i < projectiles.Count; i++)
             {
                 RicochetProjectile projectile = projectiles[i];
+                projectile.DetachTarget();
                 RaiseEffect(
                     WeaponEffectEventType.ProjectileExpired,
                     projectile.InstanceId,
@@ -79,6 +104,17 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
 
             projectiles.Clear();
             base.OnLevelChanged();
+        }
+
+        internal override void PresentRuntime()
+        {
+            for (int i = 0; i < projectiles.Count; i++)
+            {
+                RicochetProjectile projectile = projectiles[i];
+                Position2D destination = projectile.Target == null ? projectile.TargetPosition : projectile.Target.Position;
+                RaiseEffect(WeaponEffectEventType.ProjectileLaunched, projectile.InstanceId, projectile.TargetMeteorId,
+                    projectile.Position, destination, destination.X - projectile.Position.X, destination.Y - projectile.Position.Y);
+            }
         }
 
         protected override bool Shoot()
@@ -93,10 +129,10 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
             {
                 InstanceId = GetNextInstanceId(),
                 InitialTargetId = target.Id,
-                TargetMeteorId = target.Id,
                 RemainingBounces = Math.Max(0, weaponData.MaxBounces),
                 Position = Player.Position
             };
+            projectile.SetTarget(target);
             projectiles.Add(projectile);
 
             RaiseEffect(
@@ -123,8 +159,9 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
 
         private bool UpdateProjectile(RicochetProjectile projectile, float deltaTime)
         {
-            MeteorInstance target = GameCore.MeteorSystem.GetMeteor(projectile.TargetMeteorId);
-            Position2D destination = target.IsDestroyed ? target.DestroyedPosition : target.Position;
+            MeteorInstance target = projectile.Target;
+            Position2D destination = target == null ? projectile.TargetPosition : target.Position;
+            projectile.TargetPosition = destination;
             Position2D previousPosition = projectile.Position;
             projectile.Position = MoveTowards(
                 projectile.Position,
@@ -142,12 +179,13 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
 
             if (!IsAtPosition(projectile.Position, destination)) return false;
 
-            if (projectile.HitMeteorIds.Add(target.Id) && !target.IsDestroyed)
+            projectile.DetachTarget();
+            if (projectile.HitMeteorIds.Add(projectile.TargetMeteorId) && target != null && !target.IsDestroyed)
             {
                 ApplyDamage(target, projectile.HitMeteors);
             }
 
-            projectile.LastTargetMeteorId = target.Id;
+            projectile.LastTargetMeteorId = projectile.TargetMeteorId;
             if (projectile.RemainingBounces > 0)
             {
                 MeteorInstance nextTarget = GameCore.MeteorSystem.FindNearestMeteorInRange(
@@ -161,7 +199,7 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
                         nextTarget.Id,
                         projectile.Position,
                         nextTarget.Position));
-                    projectile.TargetMeteorId = nextTarget.Id;
+                    projectile.SetTarget(nextTarget);
                     projectile.RemainingBounces--;
                     return false;
                 }

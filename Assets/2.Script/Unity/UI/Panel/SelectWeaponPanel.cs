@@ -34,6 +34,8 @@ public sealed class SelectWeaponPanel : BasePanel
         core.WeaponSystem.SelectPopupOpened += OnSelectPopupOpened;
         core.PrestigeCompleted += OnPrestigeCompleted;
         Close();
+        if (core.WeaponSystem.PendingSelectRequest != null)
+            OnSelectPopupOpened(core.WeaponSystem.PendingSelectRequest);
     }
 
     public void Deinitialize()
@@ -108,7 +110,7 @@ public sealed class SelectWeaponPanel : BasePanel
 
     private void ChooseWeapon(int optionIndex)
     {
-        if (selectRequest == null) return;
+        if (gameManager == null || !gameManager.CanAcceptInput || selectRequest == null) return;
         if (!selectRequest.Choose(optionIndex))
         {
             Debug.LogWarning("Unable to select the chosen weapon.", this);

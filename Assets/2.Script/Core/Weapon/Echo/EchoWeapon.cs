@@ -73,6 +73,13 @@ namespace SpaceCleaner.Core.Weapon.Echo
             base.OnLevelChanged();
         }
 
+        internal override void PresentRuntime()
+        {
+            for (int i = 0; i < charges.Count; i++)
+                RaiseEffect(WeaponEffectEventType.DeployablePlaced, charges[i].InstanceId, charges[i].TargetMeteorId,
+                    charges[i].Position, charges[i].Position);
+        }
+
         protected override bool Shoot()
         {
             MeteorInstance target = CurrentTarget;

@@ -78,6 +78,15 @@ namespace SpaceCleaner.Core.Weapon.Boomerang
             base.OnLevelChanged();
         }
 
+        internal override void PresentRuntime()
+        {
+            if (activeBoomerang == null) return;
+            Position2D destination = activeBoomerang.Returning ? Player.Position : activeBoomerang.OutboundDestination;
+            RaiseEffect(WeaponEffectEventType.ProjectileLaunched, activeBoomerang.InstanceId,
+                activeBoomerang.TargetMeteorId, activeBoomerang.Position, destination,
+                destination.X - activeBoomerang.Position.X, destination.Y - activeBoomerang.Position.Y);
+        }
+
         protected override bool Shoot()
         {
             if (activeBoomerang != null || CurrentTarget == null) return false;
@@ -173,10 +182,16 @@ namespace SpaceCleaner.Core.Weapon.Boomerang
                 ? boomerang.ReturnHitMeteorIds
                 : boomerang.OutboundHitMeteorIds;
 
-            for (int i = 0; i < GameCore.MeteorSystem.MeteorCount; i++)
+            List<MeteorInstance> meteors = GameCore.MeteorSystem.FindMeteorCandidatesAlongSegment(
+                segmentStart, segmentEnd, weaponData.HitRadius);
+            for (int i = 0; i < meteors.Count;)
             {
-                MeteorInstance meteor = GameCore.MeteorSystem.GetMeteor(i);
-                if (meteor.IsDestroyed || hitMeteorIds.Contains(meteor.Id)) continue;
+                MeteorInstance meteor = meteors[i];
+                if (meteor.IsDestroyed || hitMeteorIds.Contains(meteor.Id))
+                {
+                    i++;
+                    continue;
+                }
 
                 double t = segmentLengthSquared <= 0d
                     ? 0d
@@ -187,10 +202,17 @@ namespace SpaceCleaner.Core.Weapon.Boomerang
                 double closestY = segmentStart.Y + t * segmentY;
                 double xDistance = meteor.Position.X - closestX;
                 double yDistance = meteor.Position.Y - closestY;
-                if (xDistance * xDistance + yDistance * yDistance > hitRadiusSquared) continue;
+                if (xDistance * xDistance + yDistance * yDistance > hitRadiusSquared)
+                {
+                    i++;
+                    continue;
+                }
 
                 hitMeteorIds.Add(meteor.Id);
                 ApplyDamage(meteor, hitMeteors);
+                meteors = GameCore.MeteorSystem.FindMeteorCandidatesAlongSegment(
+                    segmentStart, segmentEnd, weaponData.HitRadius);
+                i = 0;
             }
         }
 

@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
 using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
 using SpaceCleaner.Core.Map;
@@ -10,6 +13,9 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+    private const string saveKey = "SpaceCleaner.GameSave";
+    private const float saveInterval = 30f;
+    private const double maxOfflineSeconds = 8d * 60d * 60d;
     public static GameManager Instance { get; private set; }
 
     [SerializeField] private GameObject gravityFieldPrefab;
@@ -17,6 +23,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject playerShipPrefab;
     [SerializeField] private LevelDefinitionSO levelDefinition;
     [SerializeField] private PlayerDefinitionSO playerDefinition;
+    [Header("Game Core")]
+    [SerializeField, Range(0.01f, 100f)] private float orbitSmoothingLevel = 1f;
     [Header("Weapon Selection")]
     [SerializeField] private SelectWeaponPanel selectWeaponPanel;
     [Header("Mini Map")]
@@ -32,6 +40,7 @@ public class GameManager : MonoBehaviour
     [SerializeField, Min(0f)] private float cameraFollowSmoothTime = 0.2f;
 
     public GameCore Core { get; private set; }
+    public bool CanAcceptInput => presentationReady && !isPaused && !isCalculating;
     public event Action<GameCore> CoreInitialized;
 
     public Sprite GetWeaponIcon(WeaponType weaponType)
@@ -69,6 +78,15 @@ public class GameManager : MonoBehaviour
     private Camera mainCamera;
     private Transform playerShipTransform;
     private PlayerShipComponent playerShip;
+    private WeaponEffectPresenter effectPresenter;
+    private string pausedSnapshot;
+    private CancellationTokenSource offlineCancellation;
+    private int offlineGeneration;
+    private bool isCalculating;
+    private bool isPaused;
+    private bool presentationReady;
+    private bool saveRequested;
+    private float saveTimer;
     private Vector3 cameraFollowVelocity;
     private readonly List<GameObject> meteorObjects = new List<GameObject>();
     private readonly List<WeaponSlotItem> weaponSlotItems = new List<WeaponSlotItem>();
@@ -147,7 +165,43 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        Core = new GameCore(levelData, playerData);
+        var configuration = new GameCore.Configuration(levelData, playerData, orbitSmoothingLevel);
+        if (PlayerPrefs.HasKey(saveKey))
+        {
+            try
+            {
+                pausedSnapshot = PlayerPrefs.GetString(saveKey);
+                DateTimeOffset savedAt;
+                Core = GameCore.CreateSimulator(configuration, pausedSnapshot, out savedAt);
+            }
+            catch (Exception exception) when (exception is JsonException || exception is ArgumentException ||
+                exception is InvalidOperationException || exception is OverflowException || exception is PlayerPrefsException)
+            {
+                Debug.LogError("Unable to load saved game: " + exception.Message, this);
+                enabled = false;
+                return;
+            }
+
+            BeginOfflineCalculation();
+            return;
+        }
+
+        try
+        {
+            Core = new GameCore(configuration);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            Debug.LogError("Invalid game core option: " + exception.Message, this);
+            enabled = false;
+            return;
+        }
+        InitializeCorePresentation();
+        SaveProgress(DateTimeOffset.UtcNow);
+    }
+
+    private void InitializeCorePresentation()
+    {
         if (selectWeaponPanel == null)
         {
             Debug.LogError("Assign the SelectWeaponPanel in the Inspector.", this);
@@ -162,16 +216,18 @@ public class GameManager : MonoBehaviour
             Debug.LogError("Assign the currency effect container and prefab.", this);
         }
 
-        WeaponEffectPresenter effectPresenter = GetComponent<WeaponEffectPresenter>();
+        effectPresenter = GetComponent<WeaponEffectPresenter>();
         if (effectPresenter == null) effectPresenter = gameObject.AddComponent<WeaponEffectPresenter>();
         effectPresenter.Initialize(Core, levelDefinition.WeaponDefinitions);
         InitializeWeaponSlotItems();
 
-        Instantiate(gravityFieldPrefab, ToVector3(levelData.GravityFieldPosition), Quaternion.identity, transform);
+        Instantiate(gravityFieldPrefab, ToVector3(Core.Config.LevelData.GravityFieldPosition), Quaternion.identity, transform);
 
         Core.LevelChanged += OnLevelChanged;
         Core.MeteorDestroyed += OnMeteorDestroyed;
         Core.PrestigeCompleted += OnPrestigeCompleted;
+        Core.CurrencyChanged += OnCurrencyChanged;
+        Core.PlayerSystem.PlayerInstance.PrestigeUpgraded += OnPrestigeUpgraded;
         CreateMeteorViews();
 
         GameObject playerShipObject = Instantiate(
@@ -181,7 +237,6 @@ public class GameManager : MonoBehaviour
             transform);
         playerShip = playerShipObject.GetComponent<PlayerShipComponent>();
         playerShip.Instance = Core.PlayerSystem.PlayerInstance;
-        playerShip.System = Core.PlayerSystem;
         playerShipTransform = playerShip.transform;
         if (mainCamera != null)
         {
@@ -196,20 +251,232 @@ public class GameManager : MonoBehaviour
         {
             miniMapGraphic.Initialize(Core);
         }
+        Core.WeaponSystem.PresentRuntime();
+        presentationReady = true;
         CoreInitialized?.Invoke(Core);
     }
 
-    private void Update() => Core?.Loop(Time.deltaTime);
+    private void Update()
+    {
+        if (Core == null || !presentationReady || isPaused || isCalculating) return;
+        Core.Loop(Time.deltaTime);
+        saveTimer += Time.unscaledDeltaTime;
+        if (saveRequested || saveTimer >= saveInterval) SaveProgress(DateTimeOffset.UtcNow);
+    }
 
     private void OnDestroy()
     {
+        CancelOfflineCalculation();
         if (Core != null) Core.LevelChanged -= OnLevelChanged;
         if (Core != null) Core.MeteorDestroyed -= OnMeteorDestroyed;
         if (Core != null) Core.PrestigeCompleted -= OnPrestigeCompleted;
+        if (Core != null) Core.CurrencyChanged -= OnCurrencyChanged;
+        if (Core != null) Core.PlayerSystem.PlayerInstance.PrestigeUpgraded -= OnPrestigeUpgraded;
         if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
         if (selectWeaponPanel != null) selectWeaponPanel.Deinitialize();
         ClearWeaponSlotItems();
         if (Instance == this) Instance = null;
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (isPaused == paused) return;
+        isPaused = paused;
+        if (paused)
+        {
+            if (isCalculating)
+            {
+                CancelOfflineCalculation();
+                return;
+            }
+            if (Core == null || !presentationReady) return;
+            try
+            {
+                pausedSnapshot = Core.CreateSaveJson(DateTimeOffset.UtcNow);
+                TrySaveJson(pausedSnapshot);
+            }
+            catch (Exception exception) when (exception is JsonException || exception is ArgumentException ||
+                exception is InvalidOperationException)
+            {
+                Debug.LogError("Unable to capture game state before suspension: " + exception.Message, this);
+                pausedSnapshot = null;
+            }
+            return;
+        }
+
+        if (Core != null && pausedSnapshot != null) BeginOfflineCalculation();
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (Core != null && presentationReady && !isPaused && !isCalculating)
+            SaveProgress(DateTimeOffset.UtcNow);
+    }
+
+    private void CancelOfflineCalculation()
+    {
+        offlineGeneration++;
+        CancellationTokenSource cancellation = offlineCancellation;
+        offlineCancellation = null;
+        if (cancellation != null) cancellation.Cancel();
+    }
+
+    private async void BeginOfflineCalculation()
+    {
+        if (Core == null || pausedSnapshot == null || isPaused) return;
+        CancelOfflineCalculation();
+        int generation = offlineGeneration;
+        var cancellation = new CancellationTokenSource();
+        offlineCancellation = cancellation;
+        isCalculating = true;
+        string snapshot = pausedSnapshot;
+        GameCore.Configuration configuration = Core.Config;
+        try
+        {
+            OfflineCalculation calculation = await Task.Run(
+                () => CalculateOffline(configuration, snapshot, cancellation.Token),
+                cancellation.Token);
+            if (this == null || isPaused || generation != offlineGeneration) return;
+            if (calculation.ClockMovedBack)
+                Debug.LogWarning("Saved game time is in the future; offline elapsed time was set to zero.", this);
+            if (!TrySaveJson(calculation.Core.CreateSaveJson(calculation.SavedAtUtc)))
+            {
+                enabled = false;
+                return;
+            }
+
+            GameCore previous = Core;
+            Core = calculation.Core;
+            pausedSnapshot = null;
+            if (presentationReady) ReplaceCorePresentation(previous);
+            else InitializeCorePresentation();
+            saveTimer = 0f;
+            saveRequested = false;
+            if (calculation.Result.CurrencyReward > 0 && currencyEffectContainer != null && currencyRewardEffectPrefab != null)
+            {
+                CurrencyRewardEffect effect = Instantiate(currencyRewardEffectPrefab, currencyEffectContainer);
+                effect.Play(calculation.Result.CurrencyReward, Vector2.zero);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception) when (exception is JsonException || exception is ArgumentException ||
+            exception is InvalidOperationException || exception is OverflowException)
+        {
+            if (this != null && generation == offlineGeneration)
+            {
+                Debug.LogError("Unable to calculate offline progress: " + exception.Message, this);
+                enabled = false;
+            }
+        }
+        finally
+        {
+            cancellation.Dispose();
+            if (generation == offlineGeneration)
+            {
+                offlineCancellation = null;
+                isCalculating = false;
+            }
+        }
+    }
+
+    private static OfflineCalculation CalculateOffline(
+        GameCore.Configuration configuration, string snapshot, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        DateTimeOffset savedAt;
+        GameCore core = GameCore.CreateSimulator(configuration, snapshot, out savedAt);
+        DateTimeOffset startedAt = DateTimeOffset.UtcNow;
+        double elapsed = (startedAt - savedAt).TotalSeconds;
+        bool clockMovedBack = elapsed < 0d;
+        OfflineRewardResult result = core.Simulate(Math.Max(0d, elapsed), cancellationToken);
+        core = result.Core;
+        DateTimeOffset completedAt = DateTimeOffset.UtcNow;
+        double calculationTime = (completedAt - startedAt).TotalSeconds;
+        if (calculationTime > 0d && result.ElapsedSeconds < maxOfflineSeconds)
+        {
+            double extraTime = Math.Min(calculationTime, maxOfflineSeconds - result.ElapsedSeconds);
+            OfflineRewardResult extra = core.RunSimulation(extraTime, cancellationToken);
+            result.ElapsedSeconds += extra.ElapsedSeconds;
+            result.CurrencyReward = AddSaturated(result.CurrencyReward, extra.CurrencyReward);
+            result.DestroyedMeteorCount = AddSaturated(result.DestroyedMeteorCount, extra.DestroyedMeteorCount);
+            result.EndLevel = extra.EndLevel;
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return new OfflineCalculation(core, result, completedAt, clockMovedBack);
+    }
+
+    private static long AddSaturated(long first, long second) =>
+        first > long.MaxValue - second ? long.MaxValue : first + second;
+
+    private sealed class OfflineCalculation
+    {
+        public GameCore Core { get; }
+        public OfflineRewardResult Result { get; }
+        public DateTimeOffset SavedAtUtc { get; }
+        public bool ClockMovedBack { get; }
+
+        public OfflineCalculation(GameCore core, OfflineRewardResult result, DateTimeOffset savedAtUtc, bool clockMovedBack)
+        {
+            Core = core;
+            Result = result;
+            SavedAtUtc = savedAtUtc;
+            ClockMovedBack = clockMovedBack;
+        }
+    }
+
+    private void ReplaceCorePresentation(GameCore previous)
+    {
+        previous.LevelChanged -= OnLevelChanged;
+        previous.MeteorDestroyed -= OnMeteorDestroyed;
+        previous.PrestigeCompleted -= OnPrestigeCompleted;
+        previous.CurrencyChanged -= OnCurrencyChanged;
+        previous.PlayerSystem.PlayerInstance.PrestigeUpgraded -= OnPrestigeUpgraded;
+        previous.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
+        if (selectWeaponPanel != null) selectWeaponPanel.Initialize(Core, this);
+        if (effectPresenter != null) effectPresenter.Initialize(Core, levelDefinition.WeaponDefinitions);
+        Core.LevelChanged += OnLevelChanged;
+        Core.MeteorDestroyed += OnMeteorDestroyed;
+        Core.PrestigeCompleted += OnPrestigeCompleted;
+        Core.CurrencyChanged += OnCurrencyChanged;
+        Core.PlayerSystem.PlayerInstance.PrestigeUpgraded += OnPrestigeUpgraded;
+        Core.WeaponSystem.SlotChanged += OnWeaponSlotChanged;
+        ClearMeteorViews();
+        CreateMeteorViews();
+        playerShip.Instance = Core.PlayerSystem.PlayerInstance;
+        OnPrestigeCompleted();
+        if (miniMapGraphic != null) miniMapGraphic.Initialize(Core);
+        RefreshWeaponSlotItems();
+        Core.WeaponSystem.PresentRuntime();
+        CoreInitialized?.Invoke(Core);
+    }
+
+    private void SaveProgress(DateTimeOffset utcNow)
+    {
+        saveTimer = 0f;
+        saveRequested = false;
+        try { TrySaveJson(Core.CreateSaveJson(utcNow)); }
+        catch (Exception exception) when (exception is JsonException || exception is ArgumentException ||
+            exception is InvalidOperationException)
+        {
+            Debug.LogError("Unable to save game: " + exception.Message, this);
+        }
+    }
+
+    private bool TrySaveJson(string json)
+    {
+        try
+        {
+            PlayerPrefs.SetString(saveKey, json);
+            PlayerPrefs.Save();
+            return true;
+        }
+        catch (PlayerPrefsException exception)
+        {
+            Debug.LogError("Unable to write game save: " + exception.Message, this);
+            return false;
+        }
     }
 
     private void InitializeWeaponSlotItems()
@@ -224,7 +491,18 @@ public class GameManager : MonoBehaviour
         RefreshWeaponSlotItems();
     }
 
-    private void OnWeaponSlotChanged(WeaponSlot slot) => RefreshWeaponSlotItems();
+    private void OnWeaponSlotChanged(WeaponSlot slot)
+    {
+        saveRequested = true;
+        RefreshWeaponSlotItems();
+    }
+
+    private void OnCurrencyChanged(CurrencyChangedEventArgs args)
+    {
+        if (args.CurrentBalance < args.PreviousBalance) saveRequested = true;
+    }
+
+    private void OnPrestigeUpgraded(PlayerInstance player) => saveRequested = true;
 
     private void RefreshWeaponSlotItems()
     {
@@ -274,6 +552,7 @@ public class GameManager : MonoBehaviour
 
     private void OnPrestigeCompleted()
     {
+        saveRequested = true;
         if (playerShip == null) return;
 
         playerShip.ResetPosition();
@@ -314,9 +593,9 @@ public class GameManager : MonoBehaviour
 
     private void CreateMeteorViews()
     {
-        for (int i = 0; i < Core.MeteorSystem.MeteorCount; i++)
+        for (int i = 0; i < Core.MeteorSystem.Meteors.Count; i++)
         {
-            MeteorInstance meteor = Core.MeteorSystem.GetMeteor(i);
+            MeteorInstance meteor = Core.MeteorSystem.Meteors[i];
             GameObject meteorObject = Instantiate(
                 meteorPrefab,
                 ToVector3(meteor.Position),

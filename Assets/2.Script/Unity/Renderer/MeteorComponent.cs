@@ -62,7 +62,7 @@ public class MeteorComponent : MonoBehaviour
             ApplyVisualProperties();
         }
 
-        if (instance != null && instance.IsDestroyed) return;
+        if (destructionScheduled) return;
         transform.Rotate(0f, 0f, rotationSpeed * Time.deltaTime);
     }
 
@@ -88,6 +88,11 @@ public class MeteorComponent : MonoBehaviour
 
         Refresh();
         if (healthChanged) ApplyVisualProperties();
+        if (updatedInstance.IsDestroyed)
+        {
+            updatedInstance.Updated -= OnInstanceUpdated;
+            instance = null;
+        }
     }
 
     private void Refresh()

@@ -41,6 +41,7 @@ namespace SpaceCleaner.Core.Weapon.BasicGun
         }
 
         protected override WeaponAttackInfo OnFinishedProjectile(
+            int targetMeteorId,
             MeteorInstance target,
             bool targetDestroyed,
             Position2D impactPosition)
@@ -52,7 +53,7 @@ namespace SpaceCleaner.Core.Weapon.BasicGun
             }
 
             return CreateAttackInfo(
-                target.Id,
+                targetMeteorId,
                 impactPosition,
                 0f,
                 0f,

@@ -39,6 +39,7 @@ namespace SpaceCleaner.Core.Weapon.Projectile
         }
 
         protected abstract WeaponAttackInfo OnFinishedProjectile(
+            int targetMeteorId,
             MeteorInstance target,
             bool targetDestroyed,
             Position2D impactPosition);
@@ -54,18 +55,31 @@ namespace SpaceCleaner.Core.Weapon.Projectile
             for (int i = 0; i < projectiles.Count; i++)
             {
                 Projectile projectile = projectiles[i];
-                RaiseEffect(
-                    WeaponEffectEventType.ProjectileExpired,
-                    projectile.Id,
-                    projectile.TargetMeteorId,
-                    projectile.Position,
-                    projectile.TargetPosition,
-                    projectile.DirectionX,
-                    projectile.DirectionY);
+                projectile.DetachTarget();
+                if (!projectile.Expired)
+                    RaiseEffect(
+                        WeaponEffectEventType.ProjectileExpired,
+                        projectile.Id,
+                        projectile.TargetMeteorId,
+                        projectile.Position,
+                        projectile.TargetPosition,
+                        projectile.DirectionX,
+                        projectile.DirectionY);
             }
 
             projectiles.Clear();
             base.OnLevelChanged();
+        }
+
+        internal override void PresentRuntime()
+        {
+            for (int i = 0; i < projectiles.Count; i++)
+            {
+                Projectile projectile = projectiles[i];
+                if (projectile.Expired) continue;
+                RaiseEffect(WeaponEffectEventType.ProjectileLaunched, projectile.Id, projectile.TargetMeteorId,
+                    projectile.Position, projectile.TargetPosition, projectile.DirectionX, projectile.DirectionY);
+            }
         }
 
         protected override bool Shoot()
@@ -83,10 +97,10 @@ namespace SpaceCleaner.Core.Weapon.Projectile
             }
 
             var projectile = new Projectile(
+                this,
                 GetNextInstanceId(),
-                target.Id,
-                Player.Position,
-                target.Position);
+                target,
+                Player.Position);
             projectiles.Add(projectile);
             RaiseEffect(
                 WeaponEffectEventType.ProjectileLaunched,
@@ -109,25 +123,17 @@ namespace SpaceCleaner.Core.Weapon.Projectile
             for (int i = projectiles.Count - 1; i >= 0; i--)
             {
                 Projectile projectile = projectiles[i];
-                MeteorInstance target = GameCore.MeteorSystem.GetMeteor(projectile.TargetMeteorId);
-                bool targetDestroyed = target.IsDestroyed;
-                if (targetDestroyed && !ContinueAfterTargetDestroyed)
+                if (projectile.Expired)
                 {
-                    RaiseEffect(
-                        WeaponEffectEventType.ProjectileExpired,
-                        projectile.Id,
-                        projectile.TargetMeteorId,
-                        projectile.Position,
-                        projectile.TargetPosition,
-                        projectile.DirectionX,
-                        projectile.DirectionY);
                     projectiles.RemoveAt(i);
                     continue;
                 }
 
+                MeteorInstance target = projectile.Target;
+                bool targetDestroyed = target == null;
                 Position2D startPosition = projectile.Position;
                 Position2D targetPosition = targetDestroyed
-                    ? target.DestroyedPosition
+                    ? projectile.TargetPosition
                     : target.Position;
                 Position2D endPosition = projectile.Advance(
                     deltaTime,
@@ -137,7 +143,9 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                 if (projectile.Progress >= 1f)
                 {
                     Position2D impactPosition = projectile.TargetPosition;
+                    projectile.DetachTarget();
                     WeaponAttackInfo attackInfo = OnFinishedProjectile(
+                        projectile.TargetMeteorId,
                         target,
                         targetDestroyed,
                         impactPosition);
@@ -148,7 +156,7 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                     RaiseEffect(
                         WeaponEffectEventType.ProjectileHit,
                         projectile.Id,
-                        target.Id,
+                        projectile.TargetMeteorId,
                         impactPosition,
                         eventTargetPosition,
                         projectile.DirectionX,
@@ -176,11 +184,14 @@ namespace SpaceCleaner.Core.Weapon.Projectile
         {
             private float directionX;
             private float directionY;
+            private readonly ProjectileWeapon weapon;
             private readonly Position2D startPosition;
             private readonly double travelDistance;
 
             public int Id { get; private set; }
             public int TargetMeteorId { get; private set; }
+            public MeteorInstance Target { get; private set; }
+            public bool Expired { get; private set; }
             public Position2D Position { get; private set; }
             public Position2D TargetPosition { get; private set; }
             public float DirectionX => directionX;
@@ -188,23 +199,51 @@ namespace SpaceCleaner.Core.Weapon.Projectile
             public float Progress { get; private set; }
 
             public Projectile(
+                ProjectileWeapon weapon,
                 int id,
-                int targetMeteorId,
-                Position2D startPosition,
-                Position2D targetPosition)
+                MeteorInstance target,
+                Position2D startPosition)
             {
+                Position2D targetPosition = target.Position;
                 double xDistance = targetPosition.X - startPosition.X;
                 double yDistance = targetPosition.Y - startPosition.Y;
                 double distance = Math.Sqrt(xDistance * xDistance + yDistance * yDistance);
 
+                this.weapon = weapon;
                 Id = id;
-                TargetMeteorId = targetMeteorId;
+                TargetMeteorId = target.Id;
+                Target = target;
+                target.Destroyed += OnTargetDestroyed;
                 this.startPosition = startPosition;
                 Position = startPosition;
                 TargetPosition = targetPosition;
                 travelDistance = distance;
                 directionX = distance > 0d ? (float)(xDistance / distance) : 0f;
                 directionY = distance > 0d ? (float)(yDistance / distance) : 0f;
+            }
+
+            public void DetachTarget()
+            {
+                if (Target == null) return;
+                Target.Destroyed -= OnTargetDestroyed;
+                Target = null;
+            }
+
+            private void OnTargetDestroyed(MeteorInstance meteor)
+            {
+                TargetPosition = meteor.Position;
+                DetachTarget();
+                if (weapon.ContinueAfterTargetDestroyed) return;
+
+                Expired = true;
+                weapon.RaiseEffect(
+                    WeaponEffectEventType.ProjectileExpired,
+                    Id,
+                    TargetMeteorId,
+                    Position,
+                    TargetPosition,
+                    directionX,
+                    directionY);
             }
 
             public Position2D Advance(float deltaTime, float speed, Position2D targetPosition)

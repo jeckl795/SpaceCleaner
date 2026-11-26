@@ -68,7 +68,7 @@ namespace SpaceCleaner.Core.Weapon
         private readonly WeaponSlot[] slots = new WeaponSlot[slotUnlockCosts.Length];
         private readonly List<IWeaponData> availableWeaponDefinitions = new List<IWeaponData>();
         private readonly HashSet<WeaponType> equippedWeaponTypes = new HashSet<WeaponType>();
-        private readonly Random random = new Random();
+        private Random random = new Random();
         private PlayerInstance player;
         private IWeaponData basicGunDefinition;
         private BaseWeapon basicGunWeapon;
@@ -81,6 +81,9 @@ namespace SpaceCleaner.Core.Weapon
         public IReadOnlyList<WeaponSlot> Slots => slots;
         public int MaxSlotCount { get; private set; } = 3;
         public SelectRequest PendingSelectRequest { get; private set; }
+        public double DpsElapsedSeconds { get; private set; }
+        public double AttackDps => DpsElapsedSeconds > 0d ? GetAttackDamage() / DpsElapsedSeconds : 0d;
+        public double EffectiveDps => DpsElapsedSeconds > 0d ? GetEffectiveDamage() / DpsElapsedSeconds : 0d;
         internal bool IsBusy => isOpeningSlot || isSelecting;
         internal bool IsEquipped(BaseWeapon weapon) => weapons.Contains(weapon);
 
@@ -132,7 +135,7 @@ namespace SpaceCleaner.Core.Weapon
         public bool OpenSlot()
         {
             if (player == null) throw new InvalidOperationException("WeaponSystem is not initialized.");
-            if (GameCore.IsPrestiging || isOpeningSlot || isSelecting ||
+            if (GameCore.IsPrestiging || GameCore.IsSimulating || isOpeningSlot || isSelecting ||
                 PendingSelectRequest != null || nextSlotIndex >= MaxSlotCount) return false;
             if (player.Currency < slots[nextSlotIndex].UnlockCost) return false;
 
@@ -200,7 +203,7 @@ namespace SpaceCleaner.Core.Weapon
 
         private bool CompleteSelection(SelectRequest request, int optionIndex)
         {
-            if (GameCore.IsPrestiging || isSelecting ||
+            if (GameCore.IsPrestiging || GameCore.IsSimulating || isSelecting ||
                 !ReferenceEquals(PendingSelectRequest, request) ||
                 request.SlotNumber != slots[nextSlotIndex].SlotNumber ||
                 slots[nextSlotIndex].Weapon != null)
@@ -215,6 +218,7 @@ namespace SpaceCleaner.Core.Weapon
                 EquipWeapon(nextSlotIndex, selectedDefinition);
                 PendingSelectRequest = null;
                 nextSlotIndex++;
+                ResetDps();
                 SlotChanged?.Invoke(slots[nextSlotIndex - 1]);
                 return true;
             }
@@ -227,11 +231,13 @@ namespace SpaceCleaner.Core.Weapon
         internal void ResetForPrestige()
         {
             PendingSelectRequest = null;
+            for (int i = 0; i < weapons.Count; i++) weapons[i].OnLevelChanged();
             weapons.Clear();
             equippedWeaponTypes.Clear();
             basicGunWeapon = null;
             nextSlotIndex = 1;
             nextInstanceId = 0;
+            DpsElapsedSeconds = 0d;
             for (int i = 0; i < slots.Length; i++)
             {
                 slots[i].IsUnlocked = i == 0;
@@ -242,6 +248,112 @@ namespace SpaceCleaner.Core.Weapon
         }
 
         internal void NotifyPrestigeReset() => SlotChanged?.Invoke(slots[0]);
+
+        internal WeaponSaveData CaptureSaveData()
+        {
+            var saved = new SavedWeapon[weapons.Count];
+            for (int i = 0; i < weapons.Count; i++)
+                saved[i] = new SavedWeapon
+                {
+                    Type = weapons[i].Definition.Type,
+                    UpgradeLevel = weapons[i].UpgradeLevel,
+                    DelayRemaining = weapons[i].CaptureDelay()
+                };
+            return new WeaponSaveData
+            {
+                MaxSlotCount = MaxSlotCount,
+                Equipped = saved,
+                PendingOptions = CapturePendingOptions()
+            };
+        }
+
+        private WeaponType[] CapturePendingOptions()
+        {
+            if (PendingSelectRequest == null) return null;
+            var options = new WeaponType[PendingSelectRequest.Options.Count];
+            for (int i = 0; i < options.Length; i++) options[i] = PendingSelectRequest.Options[i].Type;
+            return options;
+        }
+
+        internal void RestoreSaveData(WeaponSaveData data)
+        {
+            int maxSlotCount = data.MaxSlotCount;
+            SavedWeapon[] saved = data.Equipped;
+            WeaponType[] pending = data.PendingOptions;
+            if (maxSlotCount < 1 || maxSlotCount > slots.Length || saved == null ||
+                saved.Length < 1 || saved.Length > maxSlotCount ||
+                (pending != null && (pending.Length != 2 || saved.Length >= maxSlotCount)))
+                throw new ArgumentException("Invalid saved weapon slots.");
+
+            for (int i = 0; i < weapons.Count; i++) weapons[i].OnLevelChanged();
+            weapons.Clear();
+            equippedWeaponTypes.Clear();
+            basicGunWeapon = null;
+            PendingSelectRequest = null;
+            nextSlotIndex = 0;
+            nextInstanceId = 0;
+            MaxSlotCount = maxSlotCount;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].IsUnlocked = false;
+                slots[i].Weapon = null;
+            }
+
+            for (int i = 0; i < saved.Length; i++)
+            {
+                SavedWeapon item = saved[i];
+                if (item == null || (i == 0) != (item.Type == WeaponType.BasicGun) ||
+                    equippedWeaponTypes.Contains(item.Type))
+                    throw new ArgumentException("Invalid saved weapon.");
+                EquipWeapon(i, FindDefinition(item.Type));
+                weapons[i].RestoreUpgradeLevel(item.UpgradeLevel);
+                weapons[i].RestoreDelay(item.DelayRemaining);
+                slots[i].IsUnlocked = true;
+                nextSlotIndex++;
+            }
+
+            if (pending == null) return;
+            if (pending[0] == pending[1] || equippedWeaponTypes.Contains(pending[0]) ||
+                equippedWeaponTypes.Contains(pending[1]))
+                throw new ArgumentException("Invalid saved weapon selection.");
+            var options = new[] { FindDefinition(pending[0]), FindDefinition(pending[1]) };
+            slots[nextSlotIndex].IsUnlocked = true;
+            PendingSelectRequest = new SelectRequest(nextSlotIndex + 1, options, CompleteSelection);
+        }
+
+        private IWeaponData FindDefinition(WeaponType type)
+        {
+            if (type == WeaponType.BasicGun) return basicGunDefinition;
+            for (int i = 0; i < availableWeaponDefinitions.Count; i++)
+                if (availableWeaponDefinitions[i].Type == type) return availableWeaponDefinitions[i];
+            throw new ArgumentException("No weapon definition for saved type '" + type + "'.");
+        }
+
+        private double GetAttackDamage()
+        {
+            double total = 0d;
+            for (int i = 0; i < weapons.Count; i++)
+                total += weapons[i].AttackDamage;
+            return total;
+        }
+
+        internal double GetEffectiveDamage()
+        {
+            double total = 0d;
+            for (int i = 0; i < weapons.Count; i++) total += weapons[i].EffectiveDamage;
+            return total;
+        }
+
+        internal void PresentRuntime()
+        {
+            for (int i = 0; i < weapons.Count; i++) weapons[i].PresentRuntime();
+        }
+
+        internal void ResetDps()
+        {
+            DpsElapsedSeconds = 0d;
+            for (int i = 0; i < weapons.Count; i++) weapons[i].ResetDps();
+        }
 
         private BaseWeapon GetEquippedWeapon(WeaponType weaponType)
         {
@@ -287,6 +399,7 @@ namespace SpaceCleaner.Core.Weapon
 
         internal void Loop(float deltaTime)
         {
+            DpsElapsedSeconds += deltaTime;
             for (int i = 0; i < weapons.Count; i++)
             {
                 weapons[i].Loop(deltaTime);

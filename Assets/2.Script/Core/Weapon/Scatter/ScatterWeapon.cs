@@ -32,7 +32,7 @@ namespace SpaceCleaner.Core.Weapon.Scatter
         }
 
         private readonly WeaponData weaponData;
-        private readonly Random random = new Random();
+        private Random random = new Random();
 
         public override float EngagementRange => weaponData.Range;
 

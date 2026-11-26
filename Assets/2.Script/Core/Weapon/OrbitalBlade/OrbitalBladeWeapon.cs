@@ -77,6 +77,11 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
             base.OnLevelChanged();
         }
 
+        internal override void PresentRuntime()
+        {
+            if (bladesActive) UpdateBladePositions(0f, true);
+        }
+
         protected override bool Shoot()
         {
             bladesActive = true;

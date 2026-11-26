@@ -75,10 +75,9 @@ public sealed class MiniMapGraphic : MaskableGraphic
             0.01f);
         float pixelsPerWorldUnit = diameter / (worldRadius * 2f);
 
-        for (int i = 0; i < core.MeteorSystem.MeteorCount; i++)
+        for (int i = 0; i < core.MeteorSystem.Meteors.Count; i++)
         {
-            MeteorInstance meteor = core.MeteorSystem.GetMeteor(i);
-            if (meteor.IsDestroyed) continue;
+            MeteorInstance meteor = core.MeteorSystem.Meteors[i];
 
             AddDot(
                 vertexHelper,

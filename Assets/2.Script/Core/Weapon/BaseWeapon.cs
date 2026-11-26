@@ -10,12 +10,31 @@ namespace SpaceCleaner.Core.Weapon
     public abstract class BaseWeapon
     {
         private float delayRemaining;
+        private double attackDamage;
+        private double effectiveDamage;
+        private MeteorInstance currentTarget;
 
         public GameCore GameCore { get; private set; }
         public PlayerInstance Player { get; private set; }
         public IWeaponData Definition { get; private set; }
-        public MeteorInstance CurrentTarget { get; protected set; }
+        public MeteorInstance CurrentTarget
+        {
+            get => currentTarget;
+            protected set
+            {
+                if (currentTarget == value) return;
+                if (currentTarget != null) currentTarget.Destroyed -= OnTargetDestroyed;
+                currentTarget = value;
+                if (currentTarget != null) currentTarget.Destroyed += OnTargetDestroyed;
+            }
+        }
         public int UpgradeLevel { get; private set; }
+        public double AttackDps => GameCore.WeaponSystem.DpsElapsedSeconds > 0d
+            ? attackDamage / GameCore.WeaponSystem.DpsElapsedSeconds : 0d;
+        public double EffectiveDps => GameCore.WeaponSystem.DpsElapsedSeconds > 0d
+            ? effectiveDamage / GameCore.WeaponSystem.DpsElapsedSeconds : 0d;
+        internal double AttackDamage => attackDamage;
+        internal double EffectiveDamage => effectiveDamage;
         public int Damage => CalculateDamage(Definition.Common.DamageCoefficient, UpgradeLevel);
         public long NextUpgradeCost => UpgradeCostCalculator.Calculate(
             Definition.Common.BaseUpgradeCost,
@@ -47,6 +66,7 @@ namespace SpaceCleaner.Core.Weapon
             }
 
             UpgradeLevel++;
+            GameCore.WeaponSystem.ResetDps();
             Upgraded?.Invoke(this);
             return true;
         }
@@ -64,6 +84,31 @@ namespace SpaceCleaner.Core.Weapon
         internal virtual void OnLevelChanged()
         {
             CurrentTarget = null;
+        }
+
+        private void OnTargetDestroyed(MeteorInstance meteor) => CurrentTarget = null;
+
+        internal void RestoreUpgradeLevel(int level)
+        {
+            if (level < 1) throw new ArgumentOutOfRangeException(nameof(level));
+            UpgradeLevel = level;
+        }
+
+        internal void ResetDps()
+        {
+            attackDamage = 0d;
+            effectiveDamage = 0d;
+        }
+
+        internal virtual void PresentRuntime() { }
+
+        internal float CaptureDelay() => delayRemaining;
+
+        internal void RestoreDelay(float delay)
+        {
+            if (float.IsNaN(delay) || float.IsInfinity(delay) || delay < 0f)
+                throw new ArgumentOutOfRangeException(nameof(delay));
+            delayRemaining = delay;
         }
 
         public virtual void Loop(float deltaTime)
@@ -140,26 +185,8 @@ namespace SpaceCleaner.Core.Weapon
                 attackInfo));
         }
 
-        protected List<MeteorInstance> FindMeteorsInRange(Position2D position, float range)
-        {
-            var targets = new List<MeteorInstance>();
-            double rangeSquared = (double)range * range;
-
-            for (int i = 0; i < GameCore.MeteorSystem.MeteorCount; i++)
-            {
-                MeteorInstance meteor = GameCore.MeteorSystem.GetMeteor(i);
-                if (meteor.IsDestroyed) continue;
-
-                double xDistance = meteor.Position.X - position.X;
-                double yDistance = meteor.Position.Y - position.Y;
-                if (xDistance * xDistance + yDistance * yDistance <= rangeSquared)
-                {
-                    targets.Add(meteor);
-                }
-            }
-
-            return targets;
-        }
+        protected List<MeteorInstance> FindMeteorsInRange(Position2D position, float range) =>
+            GameCore.MeteorSystem.FindMeteorsInRange(position, range);
 
         protected void ApplyDamageOnce(
             MeteorInstance meteor,
@@ -172,8 +199,12 @@ namespace SpaceCleaner.Core.Weapon
 
         protected void ApplyDamage(MeteorInstance meteor, List<WeaponMeteorHitInfo> hitMeteors)
         {
-            hitMeteors.Add(new WeaponMeteorHitInfo(meteor.Id, meteor.Position, Damage));
-            GameCore.MeteorSystem.DamageMeteor(meteor.Id, Damage);
+            if (meteor.IsDestroyed) return;
+            int damage = Damage;
+            attackDamage += damage;
+            effectiveDamage += Math.Min(damage, meteor.CurHP);
+            hitMeteors.Add(new WeaponMeteorHitInfo(meteor.Id, meteor.Position, damage));
+            GameCore.MeteorSystem.DamageMeteor(meteor.Id, damage);
         }
 
         private static int CalculateDamage(float coefficient, int upgradeLevel)

@@ -1,3 +1,5 @@
+using System;
+
 namespace SpaceCleaner.Core.Level
 {
     public class LevelSystem
@@ -15,6 +17,14 @@ namespace SpaceCleaner.Core.Level
         }
 
         internal void ResetForPrestige() => LevelData = initialLevelData;
+
+        internal void RestoreLevel(long level)
+        {
+            if (level < initialLevelData.LevelNumber) throw new ArgumentOutOfRangeException(nameof(level));
+            LevelData = level == initialLevelData.LevelNumber
+                ? initialLevelData
+                : initialLevelData.GenerateForLevel(level);
+        }
 
         internal bool AdvanceToNextLevel()
         {

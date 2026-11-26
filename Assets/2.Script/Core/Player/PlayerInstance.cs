@@ -76,7 +76,7 @@ namespace SpaceCleaner.Core.Player
 
         private bool TryUpgradePrestige(bool gravity)
         {
-            if (isUpgrading || GameCore.IsPrestiging) return false;
+            if (isUpgrading || GameCore.IsPrestiging || GameCore.IsSimulating) return false;
             int upgradeCount = gravity ? GravityUpgradeCount : MoveSpeedUpgradeCount;
             if (upgradeCount >= MaxPrestigeUpgradeCount) return false;
 
@@ -114,6 +114,39 @@ namespace SpaceCleaner.Core.Player
         {
             PrestigeTokenChanged?.Invoke(this);
             NotifyUpdated();
+        }
+
+        internal PlayerSaveData CaptureSaveData()
+        {
+            return new PlayerSaveData
+            {
+                Currency = Currency,
+                PrestigeToken = PrestigeToken,
+                MoveSpeedUpgradeCount = MoveSpeedUpgradeCount,
+                GravityUpgradeCount = GravityUpgradeCount,
+                X = Position.X,
+                Y = Position.Y,
+                Angle = FacingAngleDegrees
+            };
+        }
+
+        internal void RestoreSaveData(PlayerSaveData data)
+        {
+            if (data.Currency < 0 || data.PrestigeToken < 0 ||
+                data.MoveSpeedUpgradeCount < 0 || data.MoveSpeedUpgradeCount > MaxPrestigeUpgradeCount ||
+                data.GravityUpgradeCount < 0 || data.GravityUpgradeCount > MaxPrestigeUpgradeCount ||
+                float.IsNaN(data.X) || float.IsInfinity(data.X) ||
+                float.IsNaN(data.Y) || float.IsInfinity(data.Y) ||
+                float.IsNaN(data.Angle) || float.IsInfinity(data.Angle))
+                throw new ArgumentException("Invalid saved player state.", nameof(data));
+
+            Currency = data.Currency;
+            PrestigeToken = data.PrestigeToken;
+            MoveSpeedUpgradeCount = data.MoveSpeedUpgradeCount;
+            GravityUpgradeCount = data.GravityUpgradeCount;
+            Position = new Position2D(data.X, data.Y);
+            FacingAngleDegrees = data.Angle;
+            IsMoving = false;
         }
 
         internal void Loop(float deltaTime)
