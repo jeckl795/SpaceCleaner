@@ -1,6 +1,8 @@
+using System;
 using SpaceCleaner.Core.Map;
 using UnityEngine;
 using System.Collections.Generic;
+using Random = UnityEngine.Random;
 
 public class MeteorComponent : MonoBehaviour
 {
@@ -13,11 +15,15 @@ public class MeteorComponent : MonoBehaviour
     private List<Sprite> meteorSprites = new List<Sprite>();
     private MeteorInstance instance;
     private float rotationSpeed;
+    private float pendingRotation;
     private float hitFlashTimeRemaining;
     private int lastKnownHealth;
     private bool destructionScheduled;
     private SpriteRenderer spriteRenderer;
     private MaterialPropertyBlock propertyBlock;
+    private Action<MeteorComponent> release;
+
+    public void Initialize(Action<MeteorComponent> onRelease) => release = onRelease;
 
     public MeteorInstance Instance
     {
@@ -28,6 +34,13 @@ public class MeteorComponent : MonoBehaviour
             instance = value;
             if (instance != null)
             {
+                destructionScheduled = false;
+                hitFlashTimeRemaining = 0f;
+                pendingRotation = 0f;
+                float rotationDirection = Random.value < 0.5f ? -1f : 1f;
+                rotationSpeed = Random.Range(30f, 180f) * rotationDirection;
+                transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                AssignRandomMeteorSprite();
                 instance.Updated += OnInstanceUpdated;
                 lastKnownHealth = instance.CurHP;
             }
@@ -45,11 +58,6 @@ public class MeteorComponent : MonoBehaviour
             return;
         }
 
-        float rotationDirection = Random.value < 0.5f ? -1f : 1f;
-        rotationSpeed = Random.Range(30f, 180f) * rotationDirection;
-        transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-        AssignRandomMeteorSprite();
-
         Refresh();
         ApplyVisualProperties();
     }
@@ -62,8 +70,26 @@ public class MeteorComponent : MonoBehaviour
             ApplyVisualProperties();
         }
 
-        if (destructionScheduled) return;
-        transform.Rotate(0f, 0f, rotationSpeed * Time.deltaTime);
+        if (destructionScheduled)
+        {
+            if (hitFlashTimeRemaining <= 0f) release?.Invoke(this);
+            return;
+        }
+        pendingRotation = (pendingRotation + rotationSpeed * Time.deltaTime) % 360f;
+        if (spriteRenderer.isVisible) ApplyPendingRotation();
+    }
+
+    private void OnBecameVisible()
+    {
+        if (!destructionScheduled) ApplyPendingRotation();
+    }
+
+    private void ApplyPendingRotation()
+    {
+        if (pendingRotation == 0f) return;
+
+        transform.Rotate(0f, 0f, pendingRotation);
+        pendingRotation = 0f;
     }
 
     private void OnDestroy()
@@ -102,8 +128,8 @@ public class MeteorComponent : MonoBehaviour
         transform.position = new Vector3(instance.Position.X, instance.Position.Y, 0f);
         if (instance.IsDestroyed && !destructionScheduled)
         {
+            ApplyPendingRotation();
             destructionScheduled = true;
-            Destroy(gameObject, hitFlashTimeRemaining);
         }
     }
 

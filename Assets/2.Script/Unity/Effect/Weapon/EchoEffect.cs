@@ -21,6 +21,17 @@ public sealed class EchoEffect : WeaponEffect
         baseScale = transform.localScale;
     }
 
+    public override void ResetEffect()
+    {
+        detonating = false;
+        pulseTime = 0f;
+        ringTime = 0f;
+        transform.localScale = baseScale;
+        charge.enabled = true;
+        echoRing.enabled = false;
+        detonation.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
     private void Update()
     {
         if (!detonating)
@@ -50,7 +61,7 @@ public sealed class EchoEffect : WeaponEffect
                 Detonate(info);
                 break;
             case WeaponEffectEventType.DeployableExpired:
-                Destroy(gameObject);
+                Release();
                 break;
         }
     }
@@ -65,11 +76,12 @@ public sealed class EchoEffect : WeaponEffect
         ringTime = 0f;
         detonating = true;
         echoRing.enabled = maxRadius > 0f;
+        echoRing.startColor = new Color(0.75f, 0.35f, 1f, 1f);
         detonation.transform.position = new Vector3(center.X, center.Y, 0f);
         detonation.Play();
         int hitCount = info.AttackInfo == null ? 0 : info.AttackInfo.HitMeteors.Length;
         detonation.Emit(Mathf.Clamp(20 + hitCount * 3, 20, 56));
-        Destroy(gameObject, 0.9f);
+        Release(0.9f);
     }
 
     private void DrawRing(float radius)

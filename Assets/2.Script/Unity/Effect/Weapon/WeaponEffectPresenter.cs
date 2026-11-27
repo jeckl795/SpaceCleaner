@@ -12,6 +12,9 @@ public class WeaponEffectPresenter : MonoBehaviour
         new Dictionary<string, WeaponDefinitionSO>(StringComparer.Ordinal);
     private readonly Dictionary<int, WeaponEffect> projectileEffects = new Dictionary<int, WeaponEffect>();
     private readonly Dictionary<int, WeaponEffect> deployableEffects = new Dictionary<int, WeaponEffect>();
+    private readonly Dictionary<WeaponEffect, ObjectPool<WeaponEffect>> pools = new Dictionary<WeaponEffect, ObjectPool<WeaponEffect>>();
+    private readonly Dictionary<WeaponEffect, ObjectPool<WeaponEffect>> activeEffects = new Dictionary<WeaponEffect, ObjectPool<WeaponEffect>>();
+    private readonly List<WeaponEffect> effectsToRelease = new List<WeaponEffect>();
 
     public void Initialize(GameCore core, WeaponDefinitionSO[] weaponDefinitions)
     {
@@ -111,11 +114,35 @@ public class WeaponEffectPresenter : MonoBehaviour
         WeaponDefinitionSO definition = GetDefinition(info.WeaponId);
         if (definition == null || definition.WeaponEffectPrefab == null) return null;
 
-        return Instantiate(
-            definition.WeaponEffectPrefab,
-            ToVector3(info.Position),
-            GetRotation(info.DirectionX, info.DirectionY),
-            effectContainer);
+        WeaponEffect prefab = definition.WeaponEffectPrefab;
+        if (!pools.TryGetValue(prefab, out var pool))
+        {
+            pool = new ObjectPool<WeaponEffect>();
+            pool.creator = () =>
+            {
+                var created = Instantiate(prefab, effectContainer);
+                created.Initialize(ReleaseEffect);
+                return created;
+            };
+            pool.activator = effect => effect.gameObject.SetActive(true);
+            pool.disactivator = effect => effect.gameObject.SetActive(false);
+            pools.Add(prefab, pool);
+        }
+
+        var result = pool.Get();
+        activeEffects.Add(result, pool);
+        UpdateTransform(result, info);
+        result.ResetEffect();
+        return result;
+    }
+
+    private void ReleaseEffect(WeaponEffect effect)
+    {
+        if (!activeEffects.TryGetValue(effect, out var pool)) return;
+
+        activeEffects.Remove(effect);
+        effect.StopRelease();
+        pool.Release(effect);
     }
 
     private WeaponDefinitionSO GetDefinition(string weaponId)
@@ -159,13 +186,9 @@ public class WeaponEffectPresenter : MonoBehaviour
     {
         projectileEffects.Clear();
         deployableEffects.Clear();
-        if (effectContainer == null) return;
-
-        for (int i = effectContainer.childCount - 1; i >= 0; i--)
-        {
-            GameObject effect = effectContainer.GetChild(i).gameObject;
-            effect.SetActive(false);
-            Destroy(effect);
-        }
+        effectsToRelease.Clear();
+        foreach (var effect in activeEffects.Keys) effectsToRelease.Add(effect);
+        foreach (var effect in effectsToRelease) ReleaseEffect(effect);
+        effectsToRelease.Clear();
     }
 }

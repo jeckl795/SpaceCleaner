@@ -32,6 +32,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
     private GameCore core;
     private WeaponSlot slot;
     private BaseWeapon weapon;
+    private bool initialized;
 
     private void Start()
     {
@@ -67,6 +68,17 @@ public sealed class WeaponSlotItem : MonoBehaviour
         powerUpProgressSlider.wholeNumbers = false;
         upgradeButton.onClick.AddListener(OnClickUpgrade);
         unlockButton.onClick.AddListener(OnClickUnlock);
+        initialized = true;
+        Subscribe();
+    }
+
+    private void OnEnable()
+    {
+        if (initialized) Subscribe();
+    }
+
+    private void Subscribe()
+    {
         gameManager.CoreInitialized += OnCoreInitialized;
         if (gameManager.Core != null) OnCoreInitialized(gameManager.Core);
     }
@@ -83,10 +95,8 @@ public sealed class WeaponSlotItem : MonoBehaviour
         if (core != null) OnCoreInitialized(core);
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
-        if (upgradeButton != null) upgradeButton.onClick.RemoveListener(OnClickUpgrade);
-        if (unlockButton != null) unlockButton.onClick.RemoveListener(OnClickUnlock);
         if (gameManager != null) gameManager.CoreInitialized -= OnCoreInitialized;
         if (core != null)
         {
@@ -94,6 +104,15 @@ public sealed class WeaponSlotItem : MonoBehaviour
             core.WeaponSystem.SlotChanged -= OnSlotChanged;
         }
         if (weapon != null) weapon.Upgraded -= OnWeaponUpgraded;
+        core = null;
+        slot = null;
+        weapon = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (upgradeButton != null) upgradeButton.onClick.RemoveListener(OnClickUpgrade);
+        if (unlockButton != null) unlockButton.onClick.RemoveListener(OnClickUnlock);
     }
 
     private void OnCoreInitialized(GameCore gameCore)

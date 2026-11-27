@@ -10,7 +10,7 @@ public class BasicGunEffect : WeaponEffect
         if (info.EventType == WeaponEffectEventType.ProjectileHit ||
             info.EventType == WeaponEffectEventType.ProjectileExpired)
         {
-            Destroy(gameObject);
+            Release();
         }
     }
 }

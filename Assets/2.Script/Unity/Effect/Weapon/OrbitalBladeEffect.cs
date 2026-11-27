@@ -7,6 +7,12 @@ public sealed class OrbitalBladeEffect : WeaponEffect
     [SerializeField] private SpriteRenderer blade;
     [SerializeField] private ParticleSystem sparks;
 
+    public override void ResetEffect()
+    {
+        blade.enabled = true;
+        sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
     private void Update()
     {
         transform.Rotate(0f, 0f, 540f * Time.deltaTime);
@@ -26,7 +32,7 @@ public sealed class OrbitalBladeEffect : WeaponEffect
             case WeaponEffectEventType.ProjectileExpired:
                 blade.enabled = false;
                 sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(gameObject);
+                Release();
                 break;
         }
     }

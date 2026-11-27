@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -11,6 +12,9 @@ public sealed class CurrencyRewardEffect : MonoBehaviour
     private CanvasGroup canvasGroup;
     private Vector2 startPosition;
     private float elapsedTime;
+    private Action<CurrencyRewardEffect> release;
+
+    public void Initialize(Action<CurrencyRewardEffect> onRelease) => release = onRelease;
 
     private void Awake()
     {
@@ -41,6 +45,10 @@ public sealed class CurrencyRewardEffect : MonoBehaviour
         rectTransform.anchoredPosition = startPosition + Vector2.up * (riseDistance * progress);
         canvasGroup.alpha = 1f - progress;
 
-        if (progress >= 1f) Destroy(gameObject);
+        if (progress >= 1f)
+        {
+            if (release != null) release(this);
+            else Debug.LogError("Currency effect pool is not initialized.", this);
+        }
     }
 }

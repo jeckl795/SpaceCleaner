@@ -14,6 +14,15 @@ public sealed class MineEffect : WeaponEffect
     private float blastTime;
     private bool exploding;
 
+    public override void ResetEffect()
+    {
+        exploding = false;
+        blastTime = 0f;
+        spriteRenderer.enabled = true;
+        blastRing.enabled = false;
+        explosion.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
     private void Update()
     {
         if (!exploding)
@@ -41,7 +50,7 @@ public sealed class MineEffect : WeaponEffect
                 BeginExplosion(info);
                 break;
             case WeaponEffectEventType.DeployableExpired:
-                Destroy(gameObject);
+                Release();
                 break;
         }
     }
@@ -56,13 +65,14 @@ public sealed class MineEffect : WeaponEffect
         blastTime = 0f;
         exploding = true;
         blastRing.enabled = blastRadius > 0f;
+        blastRing.startColor = new Color(1f, 0.45f, 0.08f, 1f);
 
         ParticleSystem.MainModule main = explosion.main;
         main.startSpeed = Mathf.Max(1f, blastRadius * 2f);
         explosion.transform.position = new Vector3(center.X, center.Y, 0f);
         explosion.Play();
         explosion.Emit(32);
-        Destroy(gameObject, 0.8f);
+        Release(0.8f);
     }
 
     private void DrawRing(float radius)

@@ -14,6 +14,49 @@ public class MissileEffect : WeaponEffect
     private float explosionRadius;
     private float explosionTime;
     private bool exploded;
+    private bool initialLoop;
+    private ParticleSystem.MinMaxCurve initialLifetime;
+    private ParticleSystem.MinMaxCurve initialSpeed;
+    private ParticleSystem.MinMaxCurve initialSize;
+    private bool initialEmissionEnabled;
+    private ParticleSystem.MinMaxCurve initialEmissionRate;
+    private ParticleSystemShapeType initialShape;
+    private float initialShapeRadius;
+
+    private void Awake()
+    {
+        var main = particleSystem.main;
+        initialLoop = main.loop;
+        initialLifetime = main.startLifetime;
+        initialSpeed = main.startSpeed;
+        initialSize = main.startSize;
+        var emission = particleSystem.emission;
+        initialEmissionEnabled = emission.enabled;
+        initialEmissionRate = emission.rateOverTime;
+        var shape = particleSystem.shape;
+        initialShape = shape.shapeType;
+        initialShapeRadius = shape.radius;
+    }
+
+    public override void ResetEffect()
+    {
+        exploded = false;
+        explosionTime = 0f;
+        spriteRenderer.enabled = true;
+        blastRing.enabled = false;
+        particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = particleSystem.main;
+        main.loop = initialLoop;
+        main.startLifetime = initialLifetime;
+        main.startSpeed = initialSpeed;
+        main.startSize = initialSize;
+        var emission = particleSystem.emission;
+        emission.enabled = initialEmissionEnabled;
+        emission.rateOverTime = initialEmissionRate;
+        var shape = particleSystem.shape;
+        shape.shapeType = initialShape;
+        shape.radius = initialShapeRadius;
+    }
 
     private void Update()
     {
@@ -45,7 +88,7 @@ public class MissileEffect : WeaponEffect
                 spriteRenderer.enabled = false;
                 blastRing.enabled = false;
                 particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(gameObject, 0.1f);
+                Release(0.1f);
                 break;
         }
     }
@@ -91,7 +134,7 @@ public class MissileEffect : WeaponEffect
 
         particleSystem.Play();
         particleSystem.Emit(particleCount);
-        Destroy(gameObject, 1f);
+        Release(1f);
     }
 
     private void DrawRing(float radius)

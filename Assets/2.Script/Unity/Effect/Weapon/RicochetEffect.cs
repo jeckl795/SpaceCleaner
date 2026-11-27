@@ -7,6 +7,13 @@ public sealed class RicochetEffect : WeaponEffect
     [SerializeField] private ParticleSystem trail;
     private int currentTargetId = -1;
 
+    public override void ResetEffect()
+    {
+        currentTargetId = -1;
+        orb.enabled = true;
+        trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
     public override void Play(WeaponEffectInfo info)
     {
         switch (info.EventType)
@@ -27,12 +34,12 @@ public sealed class RicochetEffect : WeaponEffect
                 trail.Emit(24);
                 orb.enabled = false;
                 trail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                Destroy(gameObject, 0.35f);
+                Release(0.35f);
                 break;
             case WeaponEffectEventType.ProjectileExpired:
                 orb.enabled = false;
                 trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                Destroy(gameObject);
+                Release();
                 break;
         }
     }

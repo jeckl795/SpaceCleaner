@@ -11,6 +11,7 @@ public sealed class ScatterEffect : WeaponEffect
         if (info.EventType != WeaponEffectEventType.LightningAttack ||
             info.AttackInfo == null)
         {
+            Release();
             return;
         }
 
@@ -22,6 +23,7 @@ public sealed class ScatterEffect : WeaponEffect
                 "ScatterEffect prefab has " + availablePelletCount +
                 " pellet trails but the attack requires " + hits.Length + ".",
                 this);
+            Release();
             return;
         }
 
@@ -31,7 +33,7 @@ public sealed class ScatterEffect : WeaponEffect
         }
 
         for (int i = hits.Length; i < pellets.Length; i++) pellets[i].enabled = false;
-        Destroy(gameObject, 0.14f);
+        Release(0.14f);
     }
 
     private static void DrawPellet(LineRenderer line, Position2D from, Position2D to)

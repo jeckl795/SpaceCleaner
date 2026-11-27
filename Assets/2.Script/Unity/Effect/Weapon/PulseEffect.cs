@@ -12,6 +12,13 @@ public sealed class PulseEffect : WeaponEffect
     private float elapsed;
     private bool expanding;
 
+    public override void ResetEffect()
+    {
+        elapsed = 0f;
+        expanding = false;
+        ring.enabled = false;
+    }
+
     private void Update()
     {
         if (!expanding) return;
@@ -22,7 +29,7 @@ public sealed class PulseEffect : WeaponEffect
         ring.startColor = new Color(0.25f, 0.9f, 1f, 1f - progress);
         ring.endColor = new Color(1f, 1f, 1f, 1f - progress);
 
-        if (progress >= 1f) Destroy(gameObject);
+        if (progress >= 1f) Release();
     }
 
     public override void Play(WeaponEffectInfo info)
@@ -34,6 +41,8 @@ public sealed class PulseEffect : WeaponEffect
         elapsed = 0f;
         expanding = true;
         ring.enabled = true;
+        ring.startColor = new Color(0.25f, 0.9f, 1f, 1f);
+        ring.endColor = Color.white;
         DrawRing(0f);
     }
 

@@ -78,6 +78,7 @@ public class GameManager : MonoBehaviour
     }
 
     private Camera mainCamera;
+    private Transform meteorContainer;
     private Transform playerShipTransform;
     private PlayerShipComponent playerShip;
     private WeaponEffectPresenter effectPresenter;
@@ -90,8 +91,12 @@ public class GameManager : MonoBehaviour
     private bool saveRequested;
     private float saveTimer;
     private Vector3 cameraFollowVelocity;
-    private readonly List<GameObject> meteorObjects = new List<GameObject>();
+    private readonly HashSet<MeteorComponent> meteorObjects = new HashSet<MeteorComponent>();
     private readonly List<WeaponSlotItem> weaponSlotItems = new List<WeaponSlotItem>();
+    private readonly HashSet<CurrencyRewardEffect> currencyEffects = new HashSet<CurrencyRewardEffect>();
+    private ObjectPool<MeteorComponent> meteorPool;
+    private ObjectPool<CurrencyRewardEffect> currencyEffectPool;
+    private ObjectPool<WeaponSlotItem> weaponSlotPool;
 
     private void Awake()
     {
@@ -204,6 +209,7 @@ public class GameManager : MonoBehaviour
 
     private void InitializeCorePresentation()
     {
+        InitializePools();
         if (selectWeaponPanel == null)
         {
             Debug.LogError("Assign the SelectWeaponPanel in the Inspector.", this);
@@ -295,7 +301,23 @@ public class GameManager : MonoBehaviour
         if (Core != null) Core.WeaponSystem.SlotChanged -= OnWeaponSlotChanged;
         if (selectWeaponPanel != null) selectWeaponPanel.Deinitialize();
         if (prestigePanel != null) prestigePanel.Deinitialize();
+        ClearMeteorViews();
         ClearWeaponSlotItems();
+        if (currencyEffectPool != null)
+        {
+            foreach (var effect in currencyEffects)
+                if (effect != null) Destroy(effect.gameObject);
+            foreach (var effect in currencyEffectPool.pool)
+                if (effect != null) Destroy(effect.gameObject);
+            currencyEffects.Clear();
+            currencyEffectPool.pool.Clear();
+        }
+        if (weaponSlotPool != null)
+        {
+            foreach (var item in weaponSlotPool.pool)
+                if (item != null) Destroy(item.gameObject);
+            weaponSlotPool.pool.Clear();
+        }
         if (Instance == this) Instance = null;
     }
 
@@ -375,7 +397,7 @@ public class GameManager : MonoBehaviour
             saveRequested = false;
             if (calculation.Result.CurrencyReward > 0 && currencyEffectContainer != null && currencyRewardEffectPrefab != null)
             {
-                CurrencyRewardEffect effect = Instantiate(currencyRewardEffectPrefab, currencyEffectContainer);
+                CurrencyRewardEffect effect = GetCurrencyEffect();
                 effect.Play(calculation.Result.CurrencyReward, Vector2.zero);
             }
         }
@@ -544,14 +566,15 @@ public class GameManager : MonoBehaviour
             int lastIndex = weaponSlotItems.Count - 1;
             var item = weaponSlotItems[lastIndex];
             weaponSlotItems.RemoveAt(lastIndex);
-            if(item != null) Destroy(item.gameObject);
+            if(item != null) weaponSlotPool.Release(item);
         }
 
         while (weaponSlotItems.Count < desiredCount)
         {
             int slotNumber = weaponSlotItems.Count + 1;
-            var item = Instantiate(weaponSlotPrefab, weaponSlotContainer);
+            var item = weaponSlotPool.Get();
             item.SetSlotNumber(slotNumber);
+            item.transform.SetAsLastSibling();
             weaponSlotItems.Add(item);
         }
     }
@@ -560,7 +583,7 @@ public class GameManager : MonoBehaviour
     {
         foreach(var item in weaponSlotItems)
         {
-            if(item != null) Destroy(item.gameObject);
+            if(item != null) weaponSlotPool.Release(item);
         }
 
         weaponSlotItems.Clear();
@@ -609,7 +632,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        CurrencyRewardEffect effect = Instantiate(currencyRewardEffectPrefab, currencyEffectContainer);
+        CurrencyRewardEffect effect = GetCurrencyEffect();
         effect.Play(args.CurrencyReward, effectPosition);
     }
 
@@ -618,28 +641,75 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < Core.MeteorSystem.Meteors.Count; i++)
         {
             MeteorInstance meteor = Core.MeteorSystem.Meteors[i];
-            GameObject meteorObject = Instantiate(
-                meteorPrefab,
-                ToVector3(meteor.Position),
-                Quaternion.identity,
-                transform);
-            meteorObject.GetComponent<MeteorComponent>().Instance = meteor;
+            var meteorObject = meteorPool.Get();
             meteorObjects.Add(meteorObject);
+            meteorObject.Instance = meteor;
         }
     }
 
     private void ClearMeteorViews()
     {
-        for (int i = 0; i < meteorObjects.Count; i++)
+        foreach (var meteor in meteorObjects)
         {
-            GameObject meteorObject = meteorObjects[i];
-            if (meteorObject == null) continue;
-
-            meteorObject.SetActive(false);
-            Destroy(meteorObject);
+            if (meteor == null) continue;
+            meteor.Instance = null;
+            meteorPool.Release(meteor);
         }
 
         meteorObjects.Clear();
+    }
+
+    private void InitializePools()
+    {
+        if (meteorPool != null) return;
+
+        meteorContainer = new GameObject("Meteors").transform;
+        meteorContainer.SetParent(transform, false);
+        meteorPool = new ObjectPool<MeteorComponent>();
+        meteorPool.creator = () =>
+        {
+            var meteor = Instantiate(meteorPrefab, meteorContainer).GetComponent<MeteorComponent>();
+            meteor.Initialize(ReleaseMeteor);
+            return meteor;
+        };
+        meteorPool.activator = meteor => meteor.gameObject.SetActive(true);
+        meteorPool.disactivator = meteor => meteor.gameObject.SetActive(false);
+
+        weaponSlotPool = new ObjectPool<WeaponSlotItem>();
+        weaponSlotPool.creator = () => Instantiate(weaponSlotPrefab, weaponSlotContainer);
+        weaponSlotPool.activator = item => item.gameObject.SetActive(true);
+        weaponSlotPool.disactivator = item => item.gameObject.SetActive(false);
+
+        currencyEffectPool = new ObjectPool<CurrencyRewardEffect>();
+        currencyEffectPool.creator = () =>
+        {
+            var effect = Instantiate(currencyRewardEffectPrefab, currencyEffectContainer);
+            effect.Initialize(ReleaseCurrencyEffect);
+            return effect;
+        };
+        currencyEffectPool.activator = effect => effect.gameObject.SetActive(true);
+        currencyEffectPool.disactivator = effect => effect.gameObject.SetActive(false);
+    }
+
+    private void ReleaseMeteor(MeteorComponent meteor)
+    {
+        if (!meteorObjects.Remove(meteor)) return;
+        meteor.Instance = null;
+        meteorPool.Release(meteor);
+    }
+
+    private CurrencyRewardEffect GetCurrencyEffect()
+    {
+        var effect = currencyEffectPool.Get();
+        currencyEffects.Add(effect);
+        effect.transform.SetAsLastSibling();
+        return effect;
+    }
+
+    private void ReleaseCurrencyEffect(CurrencyRewardEffect effect)
+    {
+        if (!currencyEffects.Remove(effect)) return;
+        currencyEffectPool.Release(effect);
     }
 
     private void LateUpdate()

@@ -13,7 +13,7 @@ public sealed class RailgunEffect : WeaponEffect
 
         DrawBeam(outerBeam, info.Position, info.TargetPosition);
         DrawBeam(coreBeam, info.Position, info.TargetPosition);
-        Destroy(gameObject, 0.16f);
+        Release(0.16f);
     }
 
     private static void DrawBeam(LineRenderer line, Position2D from, Position2D to)

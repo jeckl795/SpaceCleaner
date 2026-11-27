@@ -19,6 +19,7 @@ public class LightningEffect : WeaponEffect
                 "LightningEffect prefab has " + availableLineCount +
                 " line renderers but the attack requires " + requiredLineCount + ".",
                 this);
+            Release();
             return;
         }
 
@@ -36,7 +37,7 @@ public class LightningEffect : WeaponEffect
             }
         }
 
-        Destroy(gameObject, 0.2f);
+        Release(0.2f);
     }
 
     private void DrawLine(int index, Position2D from, Position2D to)
