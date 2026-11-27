@@ -29,6 +29,7 @@ public class GameManager : MonoBehaviour
     [Header("Weapon Selection")]
     [SerializeField] private SelectWeaponPanel selectWeaponPanel;
     [SerializeField] private PrestigePanel prestigePanel;
+    [SerializeField] private OfflineRewardPanel offlineRewardPanel;
     [Header("Mini Map")]
     [SerializeField] private MiniMapGraphic miniMapGraphic;
     [Header("Weapon Slots")]
@@ -383,6 +384,8 @@ public class GameManager : MonoBehaviour
             else InitializeCorePresentation();
             saveTimer = 0f;
             saveRequested = false;
+            if (calculation.Result.CurrencyReward > 0)
+                offlineRewardPanel.Open(calculation.Result.CurrencyReward);
             if (calculation.Result.CurrencyReward > 0 && currencyEffectContainer != null && currencyRewardEffectPrefab != null)
             {
                 CurrencyRewardEffect effect = GetCurrencyEffect();
