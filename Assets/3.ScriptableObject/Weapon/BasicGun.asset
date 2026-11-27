@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1fcfb52dde4f8582b07870260dcc12, type: 3}
   m_Name: BasicGun
   m_EditorClassIdentifier: Assembly-CSharp::BasicGunDefinitionSO
+  awakeningName: "파쇄탄"
+  awakeningDescription: "적중 시 주변 운석에 피해의 50%를 줍니다."
   displayName: "\uAE30\uBCF8 \uCD1D"
   displayIcon: {fileID: -2960153756505430377, guid: 40732220f805d1c47951d3386c72ef0a, type: 3}
   description: "\uB2E8\uC77C \uC801\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4."

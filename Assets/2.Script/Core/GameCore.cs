@@ -31,7 +31,7 @@ namespace SpaceCleaner.Core
             }
         }
 
-        private const int saveVersion = 2;
+        private const int saveVersion = 3;
         private static readonly JsonSerializerSettings saveSettings = new JsonSerializerSettings
         {
             TypeNameHandling = TypeNameHandling.None,

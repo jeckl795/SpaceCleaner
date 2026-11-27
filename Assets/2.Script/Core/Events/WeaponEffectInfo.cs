@@ -10,6 +10,7 @@ namespace SpaceCleaner.Core.Events
         ProjectileHit,
         ProjectileExpired,
         DeployablePlaced,
+        DeployableMoved,
         DeployableTriggered,
         AreaAttack,
         LightningAttack,

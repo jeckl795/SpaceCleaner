@@ -69,6 +69,7 @@ namespace SpaceCleaner.Core.Weapon
         private readonly WeaponSlot[] slots = new WeaponSlot[slotUnlockCosts.Length];
         private readonly List<IWeaponData> availableWeaponDefinitions = new List<IWeaponData>();
         private readonly HashSet<WeaponType> equippedWeaponTypes = new HashSet<WeaponType>();
+        private readonly HashSet<WeaponType> awakenedWeaponTypes = new HashSet<WeaponType>();
         private Random random = new Random();
         private PlayerInstance player;
         private IWeaponData basicGunDefinition;
@@ -92,6 +93,42 @@ namespace SpaceCleaner.Core.Weapon
         public event Action<WeaponEffectInfo> WeaponEffectTriggered;
         public event Action<WeaponSlot> SlotChanged;
         public event Action<SelectRequest> SelectPopupOpened;
+        public event Action<WeaponType> WeaponAwakened;
+
+        public bool IsAwakened(WeaponType type) => awakenedWeaponTypes.Contains(type);
+        public int AwakenedCount => awakenedWeaponTypes.Count;
+        public int AwakeningCandidateCount
+        {
+            get
+            {
+                var types = new HashSet<WeaponType> { basicGunDefinition.Type };
+                for (int i = 0; i < availableWeaponDefinitions.Count; i++)
+                    types.Add(availableWeaponDefinitions[i].Type);
+                return types.Count - awakenedWeaponTypes.Count;
+            }
+        }
+
+        internal bool TryAwakenWeapon(out WeaponType type)
+        {
+            var candidates = new List<WeaponType>();
+            var types = new HashSet<WeaponType>();
+            if (!IsAwakened(basicGunDefinition.Type) && types.Add(basicGunDefinition.Type))
+                candidates.Add(basicGunDefinition.Type);
+            for (int i = 0; i < availableWeaponDefinitions.Count; i++)
+            {
+                var candidate = availableWeaponDefinitions[i].Type;
+                if (!IsAwakened(candidate) && types.Add(candidate)) candidates.Add(candidate);
+            }
+
+            type = default;
+            if (candidates.Count == 0) return false;
+            type = candidates[random.Next(candidates.Count)];
+            awakenedWeaponTypes.Add(type);
+            ResetDps();
+            return true;
+        }
+
+        internal void NotifyWeaponAwakened(WeaponType type) => WeaponAwakened?.Invoke(type);
 
         public WeaponSystem(GameCore gameCore)
         {
@@ -274,7 +311,8 @@ namespace SpaceCleaner.Core.Weapon
             {
                 MaxSlotCount = MaxSlotCount,
                 Equipped = saved,
-                PendingOptions = CapturePendingOptions()
+                PendingOptions = CapturePendingOptions(),
+                Awakened = new List<WeaponType>(awakenedWeaponTypes).ToArray()
             };
         }
 
@@ -291,10 +329,20 @@ namespace SpaceCleaner.Core.Weapon
             int maxSlotCount = data.MaxSlotCount;
             SavedWeapon[] saved = data.Equipped;
             WeaponType[] pending = data.PendingOptions;
+            WeaponType[] awakened = data.Awakened;
             if (maxSlotCount < 1 || maxSlotCount > slots.Length || saved == null ||
                 saved.Length < 1 || saved.Length > maxSlotCount ||
+                awakened == null ||
                 (pending != null && (pending.Length != 2 || saved.Length >= maxSlotCount)))
                 throw new ArgumentException("Invalid saved weapon slots.");
+
+            awakenedWeaponTypes.Clear();
+            for (int i = 0; i < awakened.Length; i++)
+            {
+                FindDefinition(awakened[i]);
+                if (!awakenedWeaponTypes.Add(awakened[i]))
+                    throw new ArgumentException("Duplicate awakened weapon.");
+            }
 
             for (int i = 0; i < weapons.Count; i++) weapons[i].OnLevelChanged();
             weapons.Clear();

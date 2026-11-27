@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3a75f5374d54eb2b5d0c43035dc2090, type: 3}
   m_Name: Boomerang
   m_EditorClassIdentifier: Assembly-CSharp::BoomerangWeaponDefinitionSO
+  awakeningName: "귀환 파쇄"
+  awakeningDescription: "돌아오는 부메랑이 적중하면 주변 운석에 피해의 50%를 줍니다."
   displayName: "\uBD80\uBA54\uB791"
   displayIcon: {fileID: 2101712110400923691, guid: f773984ee70e2e94d8813d4064cd0f69, type: 3}
   description: "\uC9C1\uC120\uC73C\uB85C \uB0A0\uC544\uAC14\uB2E4\uAC00 \uB3CC\uC544\uC624\uB294\n\uD0C4\uD658\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4."

@@ -28,6 +28,8 @@ namespace SpaceCleaner.Core.Weapon.Area
         }
 
         private readonly WeaponData weaponData;
+        private readonly List<(Position2D position, float remaining)> echoes =
+            new List<(Position2D position, float remaining)>();
 
         public override float EngagementRange => weaponData.AreaRadius;
         protected override bool RequiresTarget => false;
@@ -36,6 +38,36 @@ namespace SpaceCleaner.Core.Weapon.Area
             : base(gameCore, player, definition)
         {
             weaponData = definition;
+        }
+
+        public override void Loop(float deltaTime)
+        {
+            for (int i = echoes.Count - 1; i >= 0; i--)
+            {
+                var echo = echoes[i];
+                echo.remaining -= deltaTime;
+                if (echo.remaining > 0f)
+                {
+                    echoes[i] = echo;
+                    continue;
+                }
+
+                echoes.RemoveAt(i);
+                float radius = weaponData.AreaRadius * 0.75f;
+                var targets = FindMeteorsInRange(echo.position, radius);
+                var hits = new List<WeaponMeteorHitInfo>();
+                for (int j = 0; j < targets.Count; j++) ApplyDamage(targets[j], hits, 0.5d);
+                RaiseEffect(WeaponEffectEventType.AreaAttack, -1, -1, echo.position, echo.position,
+                    attackInfo: CreateAttackInfo(-1, echo.position, 0f, radius, hits,
+                        new List<WeaponChainLinkInfo>()));
+            }
+            base.Loop(deltaTime);
+        }
+
+        internal override void OnLevelChanged()
+        {
+            echoes.Clear();
+            base.OnLevelChanged();
         }
 
         protected override bool Shoot()
@@ -68,6 +100,7 @@ namespace SpaceCleaner.Core.Weapon.Area
                     weaponData.AreaRadius,
                     hitMeteors,
                     chainLinks));
+            if (IsAwakened) echoes.Add((Player.Position, 0.5f));
             return true;
         }
 

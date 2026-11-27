@@ -210,6 +210,15 @@ namespace SpaceCleaner.Core.Weapon.Boomerang
 
                 hitMeteorIds.Add(meteor.Id);
                 ApplyDamage(meteor, hitMeteors);
+                if (IsAwakened && boomerang.Returning)
+                {
+                    var targets = FindMeteorsInRange(meteor.Position, 1f);
+                    for (int j = 0; j < targets.Count; j++)
+                    {
+                        if (targets[j].Id == meteor.Id) continue;
+                        ApplyDamage(targets[j], hitMeteors, 0.5d);
+                    }
+                }
                 meteors = GameCore.MeteorSystem.FindMeteorCandidatesAlongSegment(
                     segmentStart, segmentEnd, weaponData.HitRadius);
                 i = 0;

@@ -75,21 +75,28 @@ namespace SpaceCleaner.Core.Weapon.Scatter
                 candidates.Add(meteor);
             }
 
-            int pelletCount = Math.Min(weaponData.PelletCount, candidates.Count);
+            int pelletCount = IsAwakened && candidates.Count > 0
+                ? weaponData.PelletCount
+                : Math.Min(weaponData.PelletCount, candidates.Count);
+            var repeatCandidates = IsAwakened ? new List<MeteorInstance>(candidates) : null;
             var hitMeteors = new List<WeaponMeteorHitInfo>(pelletCount);
             var chainLinks = new List<WeaponChainLinkInfo>(pelletCount);
             var hitIds = new HashSet<int>();
             for (int pellet = 0; pellet < pelletCount; pellet++)
             {
-                int selectedIndex = random.Next(candidates.Count);
-                MeteorInstance selected = candidates[selectedIndex];
-                candidates.RemoveAt(selectedIndex);
-                ApplyDamageOnce(selected, hitIds, hitMeteors);
+                var targets = candidates.Count > 0 ? candidates : repeatCandidates;
+                if (targets == null || targets.Count == 0) break;
+                int selectedIndex = random.Next(targets.Count);
+                MeteorInstance selected = targets[selectedIndex];
+                if (targets == candidates) candidates.RemoveAt(selectedIndex);
+                if (IsAwakened) ApplyDamage(selected, hitMeteors);
+                else ApplyDamageOnce(selected, hitIds, hitMeteors);
                 chainLinks.Add(new WeaponChainLinkInfo(
                     -1,
                     selected.Id,
                     Player.Position,
                     selected.Position));
+                if (IsAwakened && selected.IsDestroyed) repeatCandidates.Remove(selected);
             }
 
             RaiseEffect(

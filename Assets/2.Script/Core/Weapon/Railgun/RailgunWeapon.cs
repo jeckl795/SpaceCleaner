@@ -87,6 +87,23 @@ namespace SpaceCleaner.Core.Weapon.Railgun
                 ApplyDamageOnce(meteor, hitIds, hitMeteors);
             }
 
+            if (IsAwakened)
+            {
+                var shockHits = new HashSet<int>();
+                int beamHitCount = hitMeteors.Count;
+                for (int i = 0; i < beamHitCount; i++)
+                {
+                    var source = hitMeteors[i];
+                    var targets = FindMeteorsInRange(source.Position, 1f);
+                    for (int j = 0; j < targets.Count; j++)
+                    {
+                        var meteor = targets[j];
+                        if (meteor.Id == source.MeteorId || !shockHits.Add(meteor.Id)) continue;
+                        ApplyDamage(meteor, hitMeteors, 0.5d);
+                    }
+                }
+            }
+
             RaiseEffect(
                 WeaponEffectEventType.LightningAttack,
                 GetNextInstanceId(),

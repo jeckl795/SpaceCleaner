@@ -205,6 +205,13 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
                 }
             }
 
+            if (IsAwakened)
+            {
+                var explosionTargets = FindMeteorsInRange(projectile.Position, 1.5f);
+                for (int i = 0; i < explosionTargets.Count; i++)
+                    ApplyDamage(explosionTargets[i], projectile.HitMeteors);
+            }
+
             RaiseEffect(
                 WeaponEffectEventType.ProjectileHit,
                 projectile.InstanceId,
@@ -214,7 +221,7 @@ namespace SpaceCleaner.Core.Weapon.Ricochet
                 attackInfo: CreateAttackInfo(
                     projectile.InitialTargetId,
                     projectile.Position,
-                    0f,
+                    IsAwakened ? 1.5f : 0f,
                     0f,
                     projectile.HitMeteors,
                     projectile.ChainLinks));

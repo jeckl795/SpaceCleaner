@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SpaceCleaner.Core;
 using SpaceCleaner.Core.Events;
@@ -34,6 +35,7 @@ namespace SpaceCleaner.Core.Weapon.Deploy
         }
 
         private readonly List<Deployable> deployables = new List<Deployable>();
+        private readonly List<Fragment> fragments = new List<Fragment>();
         private readonly WeaponData weaponData;
 
         public override float EngagementRange => weaponData.Range;
@@ -46,12 +48,20 @@ namespace SpaceCleaner.Core.Weapon.Deploy
 
         public override void Loop(float deltaTime)
         {
+            UpdateFragments(deltaTime);
             UpdateDeployables();
             base.Loop(deltaTime);
         }
 
         internal override void OnLevelChanged()
         {
+            for (int i = 0; i < fragments.Count; i++)
+            {
+                var fragment = fragments[i];
+                RaiseEffect(WeaponEffectEventType.ProjectileExpired, fragment.Id, fragment.Target.Id,
+                    fragment.Position, fragment.Target.Position);
+            }
+            fragments.Clear();
             for (int i = 0; i < deployables.Count; i++)
             {
                 Deployable deployable = deployables[i];
@@ -69,6 +79,12 @@ namespace SpaceCleaner.Core.Weapon.Deploy
 
         internal override void PresentRuntime()
         {
+            for (int i = 0; i < fragments.Count; i++)
+            {
+                var fragment = fragments[i];
+                RaiseEffect(WeaponEffectEventType.ProjectileLaunched, fragment.Id, fragment.Target.Id,
+                    fragment.Position, fragment.Target.Position);
+            }
             for (int i = 0; i < deployables.Count; i++)
                 RaiseEffect(WeaponEffectEventType.DeployablePlaced, deployables[i].Id, -1,
                     deployables[i].Position, deployables[i].Position);
@@ -126,6 +142,71 @@ namespace SpaceCleaner.Core.Weapon.Deploy
                         hitMeteors,
                         chainLinks));
                 deployables.RemoveAt(i);
+                if (IsAwakened) LaunchFragments(deployable.Position);
+            }
+        }
+
+        private void LaunchFragments(Position2D position)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var target = GameCore.MeteorSystem.FindNearestMeteorInRange(
+                    position, weaponData.ExplosionRadius * 1.5f);
+                if (target == null) break;
+
+                var fragment = new Fragment
+                {
+                    Id = GetNextInstanceId(),
+                    Position = position,
+                    Target = target
+                };
+                fragments.Add(fragment);
+                RaiseEffect(WeaponEffectEventType.ProjectileLaunched, fragment.Id, target.Id,
+                    position, target.Position);
+            }
+        }
+
+        private void UpdateFragments(float deltaTime)
+        {
+            for (int i = fragments.Count - 1; i >= 0; i--)
+            {
+                var fragment = fragments[i];
+                if (fragment.Target.IsDestroyed)
+                {
+                    var target = GameCore.MeteorSystem.FindNearestMeteorInRange(
+                        fragment.Position, weaponData.ExplosionRadius * 1.5f);
+                    if (target == null)
+                    {
+                        RaiseEffect(WeaponEffectEventType.ProjectileExpired, fragment.Id, fragment.Target.Id,
+                            fragment.Position, fragment.Target.Position);
+                        fragments.RemoveAt(i);
+                        continue;
+                    }
+                    fragment.Target = target;
+                }
+
+                var position = fragment.Position;
+                var targetPosition = fragment.Target.Position;
+                double dx = targetPosition.X - position.X;
+                double dy = targetPosition.Y - position.Y;
+                double distance = Math.Sqrt(dx * dx + dy * dy);
+                if (distance <= 10f * deltaTime || distance == 0d)
+                {
+                    var hits = new List<WeaponMeteorHitInfo>();
+                    ApplyDamage(fragment.Target, hits, 0.4d);
+                    RaiseEffect(WeaponEffectEventType.ProjectileHit, fragment.Id, fragment.Target.Id,
+                        targetPosition, targetPosition,
+                        attackInfo: CreateAttackInfo(fragment.Target.Id, targetPosition, 0f, 0f,
+                            hits, new List<WeaponChainLinkInfo>()));
+                    fragments.RemoveAt(i);
+                    continue;
+                }
+
+                fragment.Position = new Position2D(
+                    position.X + (float)(dx / distance * 10f * deltaTime),
+                    position.Y + (float)(dy / distance * 10f * deltaTime));
+                RaiseEffect(WeaponEffectEventType.ProjectileMoved, fragment.Id, fragment.Target.Id,
+                    fragment.Position, targetPosition, (float)(dx / distance), (float)(dy / distance));
             }
         }
 
@@ -174,6 +255,14 @@ namespace SpaceCleaner.Core.Weapon.Deploy
                 Id = id;
                 Position = position;
             }
+
+        }
+
+        private sealed class Fragment
+        {
+            public int Id;
+            public Position2D Position;
+            public MeteorInstance Target;
         }
     }
 }

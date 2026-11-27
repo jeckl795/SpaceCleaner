@@ -27,6 +27,8 @@ namespace SpaceCleaner.Core.Weapon.Projectile
 
         public override float EngagementRange => projectileSettings.Range;
         protected abstract bool ContinueAfterTargetDestroyed { get; }
+        protected virtual bool HasFlightTicks => false;
+        protected virtual void OnProjectileFlightTick(int instanceId, int targetMeteorId, Position2D position) { }
 
         protected ProjectileWeapon(
             GameCore gameCore,
@@ -132,6 +134,7 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                 MeteorInstance target = projectile.Target;
                 bool targetDestroyed = target == null;
                 Position2D startPosition = projectile.Position;
+                float startProgress = projectile.Progress;
                 Position2D targetPosition = targetDestroyed
                     ? projectile.TargetPosition
                     : target.Position;
@@ -139,6 +142,26 @@ namespace SpaceCleaner.Core.Weapon.Projectile
                     deltaTime,
                     projectileSettings.Speed,
                     targetPosition);
+
+                if (HasFlightTicks && projectileSettings.Speed > 0f)
+                {
+                    float movementTime = (float)((projectile.Progress - startProgress) *
+                        projectile.TravelDistance / projectileSettings.Speed);
+                    float elapsed = 0f;
+                    while (projectile.FlightTickRemaining <= movementTime - elapsed)
+                    {
+                        elapsed += projectile.FlightTickRemaining;
+                        float t = movementTime > 0f ? elapsed / movementTime : 0f;
+                        var tickPosition = new Position2D(
+                            startPosition.X + (endPosition.X - startPosition.X) * t,
+                            startPosition.Y + (endPosition.Y - startPosition.Y) * t);
+                        OnProjectileFlightTick(projectile.Id, projectile.TargetMeteorId, tickPosition);
+                        projectile.FlightTickRemaining = 1f;
+                    }
+                    projectile.FlightTickRemaining -= movementTime - elapsed;
+                    target = projectile.Target;
+                    targetDestroyed = target == null;
+                }
 
                 if (projectile.Progress >= 1f)
                 {
@@ -197,6 +220,8 @@ namespace SpaceCleaner.Core.Weapon.Projectile
             public float DirectionX => directionX;
             public float DirectionY => directionY;
             public float Progress { get; private set; }
+            public double TravelDistance => travelDistance;
+            public float FlightTickRemaining = 1f;
 
             public Projectile(
                 ProjectileWeapon weapon,

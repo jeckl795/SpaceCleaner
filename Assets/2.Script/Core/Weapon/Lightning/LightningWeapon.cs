@@ -137,7 +137,7 @@ namespace SpaceCleaner.Core.Weapon.Lightning
             List<WeaponChainLinkInfo> chainLinks)
         {
             int branchCount = System.Math.Min(
-                weaponData.ChainBranches,
+                IsAwakened ? System.Math.Max(5, weaponData.ChainBranches) : weaponData.ChainBranches,
                 GameCore.MeteorSystem.MeteorCount);
             var sourcePositions = new Position2D[branchCount];
             var sourceMeteorIds = new int[branchCount];

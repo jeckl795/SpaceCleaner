@@ -16,7 +16,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
 
     [Header("Unlock")]
     [SerializeField] private GameObject unlockedContainer;
-    [SerializeField] private Image iconImage;
+    [SerializeField] private WeaponIcon weaponIcon;
     [SerializeField] private TMP_Text weaponNameText;
     [SerializeField] private TMP_Text levelText;
     [SerializeField] private TMP_Text damageText;
@@ -37,7 +37,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
     private void Start()
     {
         if (lockedContainer == null || unlockedContainer == null || limitedSlotContainer == null ||
-            iconImage == null || weaponNameText == null || levelText == null ||
+            weaponIcon == null || weaponNameText == null || levelText == null ||
             damageText == null || upgradeCostText == null || unlockCostText == null ||
             powerUpProgressSlider == null || upgradeButton == null ||
             unlockButton == null || powerUpToggles == null ||
@@ -107,6 +107,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
         core = null;
         slot = null;
         weapon = null;
+        if (weaponIcon != null) weaponIcon.SetWeapon(null);
     }
 
     private void OnDestroy()
@@ -202,9 +203,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
         {
             if (weapon != null) weapon.Upgraded -= OnWeaponUpgraded;
             weapon = slot.Weapon;
-            iconImage.sprite = weapon == null
-                ? null
-                : gameManager.GetWeaponIcon(weapon.Definition.Type);
+            weaponIcon.SetWeapon(weapon == null ? (WeaponType?)null : weapon.Definition.Type);
             if (weapon != null) weapon.Upgraded += OnWeaponUpgraded;
         }
 
@@ -244,7 +243,7 @@ public sealed class WeaponSlotItem : MonoBehaviour
     private void ClearWeaponInfo()
     {
         upgradeButton.interactable = false;
-        iconImage.sprite = null;
+        weaponIcon.SetWeapon(null);
         weaponNameText.text = "";
         levelText.text = "";
         damageText.text = "";

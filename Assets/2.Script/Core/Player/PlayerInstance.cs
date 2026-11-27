@@ -8,6 +8,7 @@ namespace SpaceCleaner.Core.Player
     {
         private const float rotationSpeedDegreesPerSecond = 360f;
         public const int MaxPrestigeUpgradeCount = 10;
+        public const long WeaponAwakeningCost = 100L;
         private bool isUpgrading;
 
         public PlayerData Data { get; private set; }
@@ -75,6 +76,28 @@ namespace SpaceCleaner.Core.Player
         public bool TryUpgradeMoveSpeed() => TryUpgradePrestige(false);
 
         public bool TryUpgradeGravity() => TryUpgradePrestige(true);
+
+        public bool TryAwakenWeapon(out WeaponType type)
+        {
+            type = default;
+            if (isUpgrading || GameCore.IsPrestiging || GameCore.IsSimulating ||
+                PrestigeToken < WeaponAwakeningCost) return false;
+
+            isUpgrading = true;
+            try
+            {
+                if (!GameCore.WeaponSystem.TryAwakenWeapon(out type)) return false;
+                PrestigeToken -= WeaponAwakeningCost;
+                PrestigeTokenChanged?.Invoke(this);
+                PrestigeUpgraded?.Invoke(this);
+                GameCore.WeaponSystem.NotifyWeaponAwakened(type);
+                return true;
+            }
+            finally
+            {
+                isUpgrading = false;
+            }
+        }
 
         public long         GetWeaponSlotUpgradeCost() =>            UpgradeCostCalculator.Calculate(
                 Data.WeaponSlotUpgradeBaseCost,

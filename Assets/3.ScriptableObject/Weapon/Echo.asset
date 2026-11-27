@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81408673620144eb83e48f49059eb1d2, type: 3}
   m_Name: Echo
   m_EditorClassIdentifier: Assembly-CSharp::EchoWeaponDefinitionSO
+  awakeningName: "추적 폭탄"
+  awakeningDescription: "폭탄이 대상 운석을 따라가며, 대상이 파괴되면 마지막 위치에서 폭발합니다."
   displayName: "\uC9C0\uC5F0\uD3ED\uBC1C"
   displayIcon: {fileID: 2496568253211512109, guid: 5b036e9761fba16438fd61920760aabf, type: 3}
   description: "\uC77C\uC815\uC2DC\uAC04 \uB4A4 \uD3ED\uBC1C\uD558\uC5EC\n\uC8FC\uC704\uC5D0 \uD53C\uD574\uB97C \uC785\uD799\uB2C8\uB2E4."

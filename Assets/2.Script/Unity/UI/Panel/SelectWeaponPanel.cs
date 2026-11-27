@@ -7,11 +7,11 @@ using UnityEngine.UI;
 public sealed class SelectWeaponPanel : BasePanel
 {
     [SerializeField] private Button firstWeaponButton;
-    [SerializeField] private Image firstWeaponIcon;
+    [SerializeField] private WeaponIcon firstWeaponIcon;
     [SerializeField] private TMP_Text firstWeaponNameText;
     [SerializeField] private TMP_Text firstWeaponDescriptionText;
     [SerializeField] private Button secondWeaponButton;
-    [SerializeField] private Image secondWeaponIcon;
+    [SerializeField] private WeaponIcon secondWeaponIcon;
     [SerializeField] private TMP_Text secondWeaponNameText;
     [SerializeField] private TMP_Text secondWeaponDescriptionText;
 
@@ -123,19 +123,14 @@ public sealed class SelectWeaponPanel : BasePanel
 
     private void SetWeaponInfo(
         IWeaponData weaponData,
-        Image icon,
+        WeaponIcon icon,
         TMP_Text nameText,
         TMP_Text descriptionText)
     {
         WeaponDefinitionSO definition = gameManager.GetWeaponDefinition(weaponData.Type);
         if (definition == null) return;
 
-        if (definition.DisplayIcon == null)
-        {
-            Debug.LogError("No icon assigned for weapon '" + definition.WeaponId + "'.", definition);
-        }
-
-        icon.sprite = definition.DisplayIcon;
+        icon.SetWeapon(weaponData.Type);
         nameText.text = weaponData.Common.DisplayName;
         descriptionText.text = definition.Description;
     }

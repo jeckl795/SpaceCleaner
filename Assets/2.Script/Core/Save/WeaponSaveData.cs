@@ -8,6 +8,7 @@ namespace SpaceCleaner.Core
         [JsonProperty(Required = Required.Always)] public int MaxSlotCount;
         [JsonProperty(Required = Required.Always)] public SavedWeapon[] Equipped;
         [JsonProperty(Required = Required.AllowNull)] public WeaponType[] PendingOptions;
+        [JsonProperty(Required = Required.Always)] public WeaponType[] Awakened;
     }
 
     internal sealed class SavedWeapon

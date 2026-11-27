@@ -45,18 +45,6 @@ public class GameManager : MonoBehaviour
     public bool CanAcceptInput => presentationReady && !isPaused && !isCalculating;
     public event Action<GameCore> CoreInitialized;
 
-    public Sprite GetWeaponIcon(WeaponType weaponType)
-    {
-        WeaponDefinitionSO definition = GetWeaponDefinition(weaponType);
-        if (definition == null) return null;
-
-        if (definition.DisplayIcon == null)
-        {
-            Debug.LogError("No icon assigned for weapon '" + definition.WeaponId + "'.", definition);
-        }
-        return definition.DisplayIcon;
-    }
-
     public WeaponDefinitionSO GetWeaponDefinition(WeaponType weaponType)
     {
         if (levelDefinition == null)

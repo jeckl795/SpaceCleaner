@@ -35,6 +35,17 @@ namespace SpaceCleaner.Core.Weapon.Missile
         }
 
         protected override bool ContinueAfterTargetDestroyed => true;
+        protected override bool HasFlightTicks => IsAwakened;
+
+        protected override void OnProjectileFlightTick(int instanceId, int targetMeteorId, Position2D position)
+        {
+            var targets = FindMeteorsInRange(position, 1f);
+            var hits = new List<WeaponMeteorHitInfo>();
+            for (int i = 0; i < targets.Count; i++) ApplyDamage(targets[i], hits, 0.3d);
+            RaiseEffect(WeaponEffectEventType.ProjectileMoved, instanceId, targetMeteorId, position, position,
+                attackInfo: CreateAttackInfo(targetMeteorId, position, 0f, 1f, hits,
+                    new List<WeaponChainLinkInfo>()));
+        }
 
         protected override void SelectTarget()
         {

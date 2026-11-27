@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0cacae4b6594911a8989a34f7ccb0fb, type: 3}
   m_Name: Railgun
   m_EditorClassIdentifier: Assembly-CSharp::RailgunWeaponDefinitionSO
+  awakeningName: "관통 충격파"
+  awakeningDescription: "광선에 적중한 운석마다 충격파가 발생해 주변 운석에 피해의 50%를 줍니다."
   displayName: "\uB808\uC77C\uAC74"
   displayIcon: {fileID: -7336202115195852243, guid: bb2059003659fc34ea535f3f2ed5cf8b, type: 3}
   description: "\uC9C1\uC120\uC73C\uB85C \uB0A0\uC544\uAC00\uBA70\n\uB2FF\uB294 \uBAA8\uB4E0 \uC6B4\uC11D\uC5D0 \uD53C\uD574\uB97C \uC785\uD788\uB294\n\uD0C4\uD658\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4."

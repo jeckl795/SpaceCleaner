@@ -37,6 +37,7 @@ namespace SpaceCleaner.Core.Weapon.Echo
             public int TargetMeteorId;
             public float RemainingTime;
             public Position2D Position;
+            public MeteorInstance Target;
         }
 
         private readonly WeaponData weaponData;
@@ -93,7 +94,8 @@ namespace SpaceCleaner.Core.Weapon.Echo
                 InstanceId = GetNextInstanceId(),
                 TargetMeteorId = target.Id,
                 RemainingTime = Math.Max(0f, weaponData.EchoDelay),
-                Position = target.Position
+                Position = target.Position,
+                Target = IsAwakened ? target : null
             };
             charges.Add(charge);
             RaiseEffect(
@@ -110,6 +112,16 @@ namespace SpaceCleaner.Core.Weapon.Echo
             for (int i = charges.Count - 1; i >= 0; i--)
             {
                 EchoCharge charge = charges[i];
+                if (charge.Target != null)
+                {
+                    Position2D position = charge.Target.Position;
+                    if (position.X != charge.Position.X || position.Y != charge.Position.Y)
+                    {
+                        charge.Position = position;
+                        RaiseEffect(WeaponEffectEventType.DeployableMoved, charge.InstanceId,
+                            charge.TargetMeteorId, position, position);
+                    }
+                }
                 charge.RemainingTime -= deltaTime;
                 if (charge.RemainingTime > 0f) continue;
 

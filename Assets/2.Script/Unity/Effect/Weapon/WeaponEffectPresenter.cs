@@ -60,6 +60,9 @@ public class WeaponEffectPresenter : MonoBehaviour
             case WeaponEffectEventType.DeployablePlaced:
                 CreateTrackedEffect(deployableEffects, info);
                 break;
+            case WeaponEffectEventType.DeployableMoved:
+                UpdateTrackedEffect(deployableEffects, info);
+                break;
             case WeaponEffectEventType.DeployableTriggered:
                 FinishTrackedEffect(deployableEffects, info);
                 break;

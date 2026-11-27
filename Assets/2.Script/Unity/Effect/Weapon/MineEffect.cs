@@ -13,10 +13,14 @@ public sealed class MineEffect : WeaponEffect
     private float blastRadius;
     private float blastTime;
     private bool exploding;
+    private Vector3 baseScale;
+
+    private void Awake() => baseScale = transform.localScale;
 
     public override void ResetEffect()
     {
         exploding = false;
+        transform.localScale = baseScale;
         blastTime = 0f;
         spriteRenderer.enabled = true;
         blastRing.enabled = false;
@@ -42,6 +46,15 @@ public sealed class MineEffect : WeaponEffect
     {
         switch (info.EventType)
         {
+            case WeaponEffectEventType.ProjectileLaunched:
+                transform.localScale = baseScale * 0.35f;
+                spriteRenderer.enabled = true;
+                blastRing.enabled = false;
+                break;
+            case WeaponEffectEventType.ProjectileHit:
+            case WeaponEffectEventType.ProjectileExpired:
+                Release();
+                break;
             case WeaponEffectEventType.DeployablePlaced:
                 spriteRenderer.enabled = true;
                 blastRing.enabled = false;

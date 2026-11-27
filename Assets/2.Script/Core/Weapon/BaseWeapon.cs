@@ -36,6 +36,7 @@ namespace SpaceCleaner.Core.Weapon
         internal double AttackDamage => attackDamage;
         internal double EffectiveDamage => effectiveDamage;
         public int Damage => CalculateDamage(Definition.Common.DamageCoefficient, UpgradeLevel);
+        public bool IsAwakened => GameCore.WeaponSystem.IsAwakened(Definition.Type);
         public long NextUpgradeCost => UpgradeCostCalculator.Calculate(
             Definition.Common.BaseUpgradeCost,
             UpgradeLevel - 1L);
@@ -198,9 +199,12 @@ namespace SpaceCleaner.Core.Weapon
         }
 
         protected void ApplyDamage(MeteorInstance meteor, List<WeaponMeteorHitInfo> hitMeteors)
+            => ApplyDamage(meteor, hitMeteors, 1d);
+
+        protected void ApplyDamage(MeteorInstance meteor, List<WeaponMeteorHitInfo> hitMeteors, double multiplier)
         {
             if (meteor.IsDestroyed) return;
-            int damage = Damage;
+            int damage = (int)Math.Max(1d, Math.Min(int.MaxValue, Math.Floor(Damage * multiplier)));
             attackDamage += damage;
             effectiveDamage += Math.Min(damage, meteor.CurHP);
             hitMeteors.Add(new WeaponMeteorHitInfo(meteor.Id, meteor.Position, damage));

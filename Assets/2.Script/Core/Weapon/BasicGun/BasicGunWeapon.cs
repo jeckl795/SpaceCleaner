@@ -51,11 +51,20 @@ namespace SpaceCleaner.Core.Weapon.BasicGun
             {
                 ApplyDamage(target, hitMeteors);
             }
+            if (IsAwakened)
+            {
+                var targets = FindMeteorsInRange(impactPosition, 1f);
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    if (targets[i].Id == targetMeteorId) continue;
+                    ApplyDamage(targets[i], hitMeteors, 0.5d);
+                }
+            }
 
             return CreateAttackInfo(
                 targetMeteorId,
                 impactPosition,
-                0f,
+                IsAwakened ? 1f : 0f,
                 0f,
                 hitMeteors,
                 new List<WeaponChainLinkInfo>());

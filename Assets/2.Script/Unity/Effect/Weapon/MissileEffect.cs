@@ -78,6 +78,9 @@ public class MissileEffect : WeaponEffect
                 blastRing.enabled = false;
                 particleSystem.Play();
                 break;
+            case WeaponEffectEventType.ProjectileMoved:
+                if (info.AttackInfo != null) particleSystem.Emit(8);
+                break;
             case WeaponEffectEventType.ProjectileHit:
             case WeaponEffectEventType.DeployableTriggered:
             case WeaponEffectEventType.AreaAttack:

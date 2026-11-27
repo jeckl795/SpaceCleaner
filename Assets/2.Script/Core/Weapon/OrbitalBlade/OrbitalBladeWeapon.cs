@@ -47,6 +47,7 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
         private float activeTimeRemaining;
         private float damageTimeRemaining;
         private bool bladesActive;
+        private readonly Dictionary<int, int> awakeningHits = new Dictionary<int, int>();
 
         public override float EngagementRange => weaponData.OrbitRadius + weaponData.ContactRadius;
         protected override bool RequiresTarget => false;
@@ -84,6 +85,7 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
 
         protected override bool Shoot()
         {
+            awakeningHits.Clear();
             bladesActive = true;
             activeTimeRemaining = Math.Max(0.01f, weaponData.BladeDuration);
             damageTimeRemaining = Math.Max(0.01f, weaponData.DamageInterval);
@@ -128,6 +130,18 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
                     if (xDistance * xDistance + yDistance * yDistance > contactRadiusSquared) continue;
                     if (target.IsDestroyed || !damagedMeteorIds.Add(target.Id)) continue;
                     ApplyDamage(target, bladeHits);
+                    if (IsAwakened && !target.IsDestroyed)
+                    {
+                        awakeningHits.TryGetValue(target.Id, out int hits);
+                        hits++;
+                        if (hits >= 3)
+                        {
+                            awakeningHits.Remove(target.Id);
+                            ApplyDamage(target, bladeHits, 1.5d);
+                        }
+                        else awakeningHits[target.Id] = hits;
+                    }
+                    else if (target.IsDestroyed) awakeningHits.Remove(target.Id);
                 }
 
                 if (bladeHits.Count > 0)
@@ -174,6 +188,7 @@ namespace SpaceCleaner.Core.Weapon.OrbitalBlade
 
         private void EndBladeActivation()
         {
+            awakeningHits.Clear();
             for (int i = 0; i < bladePositions.Length; i++)
             {
                 RaiseEffect(
