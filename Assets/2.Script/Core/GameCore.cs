@@ -171,46 +171,10 @@ namespace SpaceCleaner.Core
                 ElapsedSeconds = Math.Min(elapsedSeconds, 8d * 60d * 60d),
                 StartLevel = LevelSystem.CurrentLevel
             };
-            double remaining = result.ElapsedSeconds;
             simulationResult = result;
             try
             {
-                while (remaining > 0d)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (levelAdvancePending) AdvanceToNextLevel();
-                    long level = LevelSystem.CurrentLevel;
-                    double beforeDamage = WeaponSystem.GetEffectiveDamage();
-                    double sample = Math.Min(300d, remaining);
-                    double simulated = SimulateOffline(sample, true, cancellationToken);
-                    remaining = Math.Max(0d, remaining - simulated);
-                    double damage = WeaponSystem.GetEffectiveDamage() - beforeDamage;
-                    double dps = damage / simulated;
-                    double health = 0d;
-                    bool completed = LevelSystem.CurrentLevel != level;
-                    if (!completed)
-                    {
-                        for (int i = 0; i < MeteorSystem.Meteors.Count; i++)
-                            health += MeteorSystem.Meteors[i].CurHP;
-                    }
-                    if (completed || remaining <= 0d) continue;
-
-                    if (dps <= 0d || level == long.MaxValue || health / dps > remaining)
-                    {
-                        SimulateOffline(remaining, false, cancellationToken);
-                        remaining = 0d;
-                        break;
-                    }
-
-                    double skipped = health / dps;
-                    remaining = Math.Max(0d, remaining - skipped);
-                    while (MeteorSystem.Meteors.Count > 0)
-                    {
-                        MeteorInstance meteor = MeteorSystem.Meteors[0];
-                        MeteorSystem.DamageMeteor(meteor.Id, meteor.CurHP);
-                    }
-                    if (levelAdvancePending) AdvanceToNextLevel();
-                }
+                SimulateOffline(result.ElapsedSeconds, cancellationToken);
                 result.EndLevel = LevelSystem.CurrentLevel;
             }
             finally
@@ -221,30 +185,21 @@ namespace SpaceCleaner.Core
             return result;
         }
 
-        private double SimulateOffline(
-            double seconds,
-            bool stopAtLevelChange,
-            CancellationToken cancellationToken)
+        private void SimulateOffline(double seconds, CancellationToken cancellationToken)
         {
             const double step = 1d / 20d;
-            long startLevel = LevelSystem.CurrentLevel;
             int steps = (int)Math.Floor(seconds / step);
-            double simulated = 0d;
             for (int i = 0; i < steps; i++)
             {
                 if ((i & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                 Loop((float)step);
-                simulated += step;
-                if (stopAtLevelChange && LevelSystem.CurrentLevel != startLevel) return simulated;
             }
             double remainder = seconds - steps * step;
             if (remainder > 0d)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 Loop((float)remainder);
-                simulated += remainder;
             }
-            return Math.Min(seconds, simulated);
         }
 
         public long GetPrestigeReward()
